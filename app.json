@@ -1,0 +1,86 @@
+{
+  "expo": {
+    "name": "Agri Connect",
+    "slug": "agri-connect",
+    "version": "1.0.0",
+    "sdkVersion": "54.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#0A0F1E"
+    },
+    "assetBundlePatterns": [
+      "**/*"
+    ],
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.agriconnect.app"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#1EB53A"
+      },
+      "package": "com.agriconnect.app",
+      "permissions": [
+        "android.permission.CAMERA",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.RECORD_AUDIO"
+      ]
+    },
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "bundler": "metro",
+      "name": "Agri Connect",
+      "shortName": "AgriConnect",
+      "startUrl": "/",
+      "display": "standalone",
+      "backgroundColor": "#F9FAFB",
+      "themeColor": "#1EB53A",
+      "description": "Feed Salone - Connecting Farmers, Markets, and Investors.",
+      "orientation": "portrait",
+      "dir": "ltr",
+      "lang": "en",
+      "barStyle": "default-content"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "The app accesses your photos to upload images for disease detection and marketplace listings."
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "The app accesses your camera to take photos for disease detection."
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationAlwaysAndWhenInUsePermission": "The app uses your location to provide local weather information."
+        }
+      ]
+    ],
+    "scheme": "agri-connect",
+    "extra": {
+      "router": {
+        "origin": false
+      },
+      "eas": {
+        "projectId": "fb151058-fca3-477a-8aff-e54f2c79632b"
+      },
+      "EXPO_PUBLIC_API_URL": "http://localhost:5000"
+    },
+    "owner": "medvonjoson",
+    "buildVersion": "3"
+  }
+}

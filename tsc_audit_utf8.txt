@@ -1,0 +1,50 @@
+﻿app/(tabs)/index.tsx(116,39): error TS2339: Property 'headerContainer' does not exist on type '{ container: { flex: number; backgroundColor: string; }; scrollContent: { paddingBottom: number; }; header: { padding: number; paddingTop: number; paddingBottom: number; borderBottomLeftRadius: number; ... 5 more ...; shadowRadius: number; }; ... 68 more ...; trustNoteText: { ...; }; }'.
+app/(tabs)/invest.tsx(169,71): error TS2769: No overload matches this call.
+  Overload 1 of 2, '(props: ViewProps): View', gave the following error.
+    Type '{ width: string; }' is not assignable to type 'ViewStyle | Falsy | RegisteredStyle<ViewStyle> | RecursiveArray<ViewStyle | Falsy | RegisteredStyle<ViewStyle>> | readonly (ViewStyle | ... 1 more ... | RegisteredStyle<...>)[]'.
+      Types of property 'width' are incompatible.
+        Type 'string' is not assignable to type 'DimensionValue | undefined'.
+  Overload 2 of 2, '(props: ViewProps, context: any): View', gave the following error.
+    Type '{ width: string; }' is not assignable to type 'ViewStyle | Falsy | RegisteredStyle<ViewStyle> | RecursiveArray<ViewStyle | Falsy | RegisteredStyle<ViewStyle>> | readonly (ViewStyle | ... 1 more ... | RegisteredStyle<...>)[]'.
+      Types of property 'width' are incompatible.
+        Type 'string' is not assignable to type 'DimensionValue | undefined'.
+app/(tabs)/invest.tsx(210,28): error TS2322: Type '"outline"' is not assignable to type '"error" | "default" | "success" | "warning" | undefined'.
+app/(tabs)/marketplace.tsx(216,31): error TS2339: Property 'skeletonContainer' does not exist on type '{ container: { flex: number; backgroundColor: string; }; header: { padding: number; paddingTop: number; borderBottomLeftRadius: number; borderBottomRightRadius: number; }; lastUpdatedText: { fontSize: number; color: string; marginTop: number; fontWeight: "500"; }; ... 53 more ...; emptySubtext: { ...; }; }'.
+app/(tabs)/marketplace.tsx(217,33): error TS2339: Property 'skeletonRow' does not exist on type '{ container: { flex: number; backgroundColor: string; }; header: { padding: number; paddingTop: number; borderBottomLeftRadius: number; borderBottomRightRadius: number; }; lastUpdatedText: { fontSize: number; color: string; marginTop: number; fontWeight: "500"; }; ... 53 more ...; emptySubtext: { ...; }; }'.
+app/(tabs)/marketplace.tsx(221,33): error TS2339: Property 'skeletonRow' does not exist on type '{ container: { flex: number; backgroundColor: string; }; header: { padding: number; paddingTop: number; borderBottomLeftRadius: number; borderBottomRightRadius: number; }; lastUpdatedText: { fontSize: number; color: string; marginTop: number; fontWeight: "500"; }; ... 53 more ...; emptySubtext: { ...; }; }'.
+app/(tabs)/marketplace.tsx(225,33): error TS2339: Property 'skeletonRow' does not exist on type '{ container: { flex: number; backgroundColor: string; }; header: { padding: number; paddingTop: number; borderBottomLeftRadius: number; borderBottomRightRadius: number; }; lastUpdatedText: { fontSize: number; color: string; marginTop: number; fontWeight: "500"; }; ... 53 more ...; emptySubtext: { ...; }; }'.
+app/(tabs)/orders.tsx(59,34): error TS2304: Cannot find name 'Package'.
+app/(tabs)/orders.tsx(87,38): error TS2304: Cannot find name 'Package'.
+app/(tabs)/orders.tsx(100,46): error TS2552: Cannot find name 'Clock'. Did you mean 'Lock'?
+app/(tabs)/orders.tsx(104,46): error TS2304: Cannot find name 'Package'.
+app/(tabs)/orders.tsx(120,42): error TS2552: Cannot find name 'Clock'. Did you mean 'Lock'?
+app/(tabs)/profile.tsx(67,14): error TS2304: Cannot find name 'Wallet'.
+app/(tabs)/profile.tsx(139,6): error TS2741: Property 'onPress' is missing in type '{ children: Element[]; key: number; style: (false | { flexDirection: "row"; justifyContent: "space-between"; alignItems: "center"; paddingVertical: number; borderBottomWidth: number; borderBottomColor: string; } | { ...; })[]; haptic: "light"; variant: "ghost"; }' but required in type 'AnimatedButtonProps'.
+app/(tabs)/profile.tsx(165,12): error TS2741: Property 'onPress' is missing in type '{ children: Element; style: { position: "absolute"; top: number; right: number; backgroundColor: string; padding: number; borderRadius: number; }; haptic: "light"; }' but required in type 'AnimatedButtonProps'.
+app/farmer-connect.tsx(30,3): error TS2305: Module '"../components/icons"' has no exported member 'Image'.
+components/ui/ImagePicker.tsx(91,13): error TS2607: JSX element class does not support attributes because it does not have a 'props' property.
+components/ui/ImagePicker.tsx(91,14): error TS2786: 'Text' cannot be used as a JSX component.
+  Its type '{ new (data?: string | undefined): Text; prototype: Text; }' is not a valid JSX element type.
+    Type '{ new (data?: string | undefined): Text; prototype: Text; }' is not assignable to type 'new (props: any, deprecatedLegacyContext?: any) => Component<any, any, any>'.
+      Type 'Text' is missing the following properties from type 'Component<any, any, any>': context, setState, forceUpdate, render, and 3 more.
+components/ui/Input.tsx(15,31): error TS2769: No overload matches this call.
+  Overload 1 of 2, '(props: TextInputProps): TextInput', gave the following error.
+    Type '"" | { borderColor: string; } | undefined' is not assignable to type 'TextStyle | Falsy | RegisteredStyle<TextStyle> | RecursiveArray<TextStyle | Falsy | RegisteredStyle<TextStyle>> | readonly (TextStyle | ... 1 more ... | RegisteredStyle<...>)[]'.
+      Type '""' is not assignable to type 'TextStyle | Falsy | RegisteredStyle<TextStyle> | RecursiveArray<TextStyle | Falsy | RegisteredStyle<TextStyle>> | readonly (TextStyle | ... 1 more ... | RegisteredStyle<...>)[]'.
+  Overload 2 of 2, '(props: TextInputProps, context: any): TextInput', gave the following error.
+    Type '"" | { borderColor: string; } | undefined' is not assignable to type 'TextStyle | Falsy | RegisteredStyle<TextStyle> | RecursiveArray<TextStyle | Falsy | RegisteredStyle<TextStyle>> | readonly (TextStyle | ... 1 more ... | RegisteredStyle<...>)[]'.
+      Type '""' is not assignable to type 'TextStyle | Falsy | RegisteredStyle<TextStyle> | RecursiveArray<TextStyle | Falsy | RegisteredStyle<TextStyle>> | readonly (TextStyle | ... 1 more ... | RegisteredStyle<...>)[]'.
+components/ui/Select.tsx(42,32): error TS2769: No overload matches this call.
+  Overload 1 of 2, '(props: TouchableOpacityProps): TouchableOpacity', gave the following error.
+    Type '"" | { borderColor: string; } | undefined' is not assignable to type 'ViewStyle | Falsy | RegisteredStyle<ViewStyle> | RecursiveArray<ViewStyle | Falsy | RegisteredStyle<ViewStyle>> | readonly (ViewStyle | ... 1 more ... | RegisteredStyle<...>)[]'.
+      Type '""' is not assignable to type 'ViewStyle | Falsy | RegisteredStyle<ViewStyle> | RecursiveArray<ViewStyle | Falsy | RegisteredStyle<ViewStyle>> | readonly (ViewStyle | ... 1 more ... | RegisteredStyle<...>)[]'.
+  Overload 2 of 2, '(props: TouchableOpacityProps, context: any): TouchableOpacity', gave the following error.
+    Type '"" | { borderColor: string; } | undefined' is not assignable to type 'ViewStyle | Falsy | RegisteredStyle<ViewStyle> | RecursiveArray<ViewStyle | Falsy | RegisteredStyle<ViewStyle>> | readonly (ViewStyle | ... 1 more ... | RegisteredStyle<...>)[]'.
+      Type '""' is not assignable to type 'ViewStyle | Falsy | RegisteredStyle<ViewStyle> | RecursiveArray<ViewStyle | Falsy | RegisteredStyle<ViewStyle>> | readonly (ViewStyle | ... 1 more ... | RegisteredStyle<...>)[]'.
+components/ui/TextArea.tsx(15,34): error TS2769: No overload matches this call.
+  Overload 1 of 2, '(props: TextInputProps): TextInput', gave the following error.
+    Type '"" | { borderColor: string; } | undefined' is not assignable to type 'TextStyle | Falsy | RegisteredStyle<TextStyle> | RecursiveArray<TextStyle | Falsy | RegisteredStyle<TextStyle>> | readonly (TextStyle | ... 1 more ... | RegisteredStyle<...>)[]'.
+      Type '""' is not assignable to type 'TextStyle | Falsy | RegisteredStyle<TextStyle> | RecursiveArray<TextStyle | Falsy | RegisteredStyle<TextStyle>> | readonly (TextStyle | ... 1 more ... | RegisteredStyle<...>)[]'.
+  Overload 2 of 2, '(props: TextInputProps, context: any): TextInput', gave the following error.
+    Type '"" | { borderColor: string; } | undefined' is not assignable to type 'TextStyle | Falsy | RegisteredStyle<TextStyle> | RecursiveArray<TextStyle | Falsy | RegisteredStyle<TextStyle>> | readonly (TextStyle | ... 1 more ... | RegisteredStyle<...>)[]'.
+      Type '""' is not assignable to type 'TextStyle | Falsy | RegisteredStyle<TextStyle> | RecursiveArray<TextStyle | Falsy | RegisteredStyle<TextStyle>> | readonly (TextStyle | ... 1 more ... | RegisteredStyle<...>)[]'.
