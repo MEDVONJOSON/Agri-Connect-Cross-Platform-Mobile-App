@@ -1,16 +1,16 @@
 import { Tabs } from 'expo-router';
 import { useAuth } from '../../contexts/AuthContext';
 import { Redirect } from 'expo-router';
-import { ActivityIndicator, View } from 'react-native';
+import { ActivityIndicator, View, Text } from 'react-native';
 import Colors from '../../constants/Colors';
-import { DashboardIcon, MarketplaceIcon, ChatIcon, ProfileIcon, InvestmentIcon, Navigation, Map } from '../../components/icons';
+import { DashboardIcon, MarketplaceIcon, ProfileIcon, FileText, ChatIcon, AIIcon } from '../../components/icons';
 
 export default function TabsLayout() {
-  const { isAuthenticated, loading } = useAuth();
+  const { user, isAuthenticated, loading } = useAuth();
 
   if (loading) {
     return (
-      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
+      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: Colors.background }}>
         <ActivityIndicator size="large" color={Colors.primary} />
       </View>
     );
@@ -20,70 +20,99 @@ export default function TabsLayout() {
     return <Redirect href="/(auth)/login" />;
   }
 
+  const role = user?.role === 'buyer' ? 'buyer' : 'farmer';
+
   return (
     <Tabs
       screenOptions={{
         tabBarActiveTintColor: Colors.primary,
-        tabBarInactiveTintColor: Colors.textSecondary,
+        tabBarInactiveTintColor: '#94A3B8',
         headerShown: false,
         tabBarStyle: {
-          borderTopWidth: 1,
-          borderTopColor: Colors.border,
-          height: 65,
-          paddingBottom: 8,
-          paddingTop: 8,
+          borderTopWidth: 0,
+          height: 85,
+          paddingBottom: 25,
+          paddingTop: 12,
+          backgroundColor: '#FFFFFF',
+          elevation: 25,
+          shadowColor: '#000',
+          shadowOffset: { width: 0, height: -10 },
+          shadowOpacity: 0.1,
+          shadowRadius: 20,
         },
         tabBarLabelStyle: {
-          fontSize: 9,
-          fontWeight: '600',
-          marginTop: -2,
-        },
-        tabBarItemStyle: {
-          flex: 1,
-          paddingVertical: 2,
+          fontSize: 10,
+          fontWeight: '700',
+          marginTop: 5,
         },
       }}
     >
       <Tabs.Screen
         name="index"
         options={{
-          title: 'Dashboard',
-          tabBarIcon: ({ color, size }) => <DashboardIcon size={size} color={color} />,
+          title: 'Home',
+          tabBarIcon: ({ color, focused }) => (
+            <DashboardIcon size={focused ? 26 : 24} color={color} strokeWidth={focused ? 2.5 : 1.8} />
+          ),
+        }}
+      />
+
+      {(role === 'buyer' ? [
+        { name: "marketplace/index", title: 'Market', Icon: MarketplaceIcon },
+        { name: "orders", title: 'Purchases', Icon: FileText }
+      ] : [
+        { name: "orders", title: 'Sales', Icon: FileText },
+        { name: "marketplace/index", title: 'Market', Icon: MarketplaceIcon }
+      ]).map((tab) => (
+        <Tabs.Screen
+          key={tab.name}
+          name={tab.name}
+          options={{
+            title: tab.title,
+            tabBarIcon: ({ color, focused }) => (
+              <tab.Icon size={focused ? 26 : 24} color={color} strokeWidth={focused ? 2.5 : 1.8} />
+            ),
+          }}
+        />
+      ))}
+
+      <Tabs.Screen
+        name="profile"
+        options={{
+          title: 'Account',
+          tabBarIcon: ({ color, focused }) => (
+            <ProfileIcon size={focused ? 26 : 24} color={color} strokeWidth={focused ? 2.5 : 1.8} />
+          ),
+        }}
+      />
+
+      {/* Hidden/Auxiliary Screens */}
+      <Tabs.Screen
+        name="agri-ai"
+        options={{
+          href: null,
+          title: 'Agri AI',
+          tabBarIcon: ({ color }) => <ChatIcon size={24} color={color} />,
         }}
       />
       <Tabs.Screen
         name="records"
         options={{
+          href: null,
           title: 'My Farm',
-          tabBarIcon: ({ color, size }) => <Map size={size} color={color} {...({} as any)} />,
-        }}
-      />
-      <Tabs.Screen
-        name="marketplace"
-        options={{
-          title: 'Marketplace',
-          tabBarIcon: ({ color, size }) => <MarketplaceIcon size={size} color={color} />,
-        }}
-      />
-      <Tabs.Screen
-        name="agri-ai"
-        options={{
-          title: 'AI Chat',
-          tabBarIcon: ({ color, size }) => <ChatIcon size={size} color={color} />,
+          tabBarIcon: ({ color }) => <FileText size={24} color={color} />,
         }}
       />
       <Tabs.Screen
         name="invest"
         options={{
-          title: 'Invest',
-          tabBarIcon: ({ color, size }) => <InvestmentIcon size={size} color={color} />,
+          href: null,
         }}
       />
       <Tabs.Screen
         name="logistics"
         options={{
-          title: 'Delivery',
-          tabBarIcon: ({ color, size }) => <Navigation size={size} color={color} {...({} as any)} />,
+          href: null,
         }}
       />
       <Tabs.Screen
@@ -94,19 +123,6 @@ export default function TabsLayout() {
       />
       <Tabs.Screen
         name="marketplace/[id]"
-        options={{
-          href: null,
-        }}
-      />
-      <Tabs.Screen
-        name="profile"
-        options={{
-          title: 'Profile',
-          tabBarIcon: ({ color, size }) => <ProfileIcon size={size} color={color} />,
-        }}
-      />
-      <Tabs.Screen
-        name="orders"
         options={{
           href: null,
         }}

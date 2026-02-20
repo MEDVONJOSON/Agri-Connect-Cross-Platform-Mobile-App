@@ -149,8 +149,8 @@ export default function FarmerConnectScreen() {
               <Text style={[styles.headerTitle, { color: Colors.text }]}>Social Hub</Text>
             </View>
             <TouchableOpacity style={styles.profileBtn}>
-              <View style={[styles.avatarMini, { backgroundColor: Colors.primary }]}>
-                <Text style={[styles.avatarTextMini, { color: '#fff' }]}>M</Text>
+              <View style={[styles.avatarMini, { backgroundColor: '#E2E8F0' }]}>
+                <Text style={[styles.avatarTextMini, { color: '#64748B' }]}>M</Text>
               </View>
             </TouchableOpacity>
           </View>
@@ -229,7 +229,7 @@ export default function FarmerConnectScreen() {
               <Card key={post.id} style={styles.postCard}>
                 <View style={styles.postHeader}>
                   <View style={styles.authorSection}>
-                    <View style={[styles.authorAvatar, post.isSpecialist && { borderColor: Colors.primary, borderWidth: 2 }]}>
+                    <View style={styles.authorAvatar}>
                       <Text style={styles.authorAvatarText}>{post.author_name ? post.author_name.charAt(0) : '?'}</Text>
                     </View>
                     <View style={styles.authorDetails}>

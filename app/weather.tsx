@@ -107,7 +107,7 @@ export default function WeatherScreen() {
                   placeholder="Select Year"
                   value={forecastYear}
                   onValueChange={setForecastYear}
-                  options={['2025', '2026']}
+                  options={['2025', '2026'].map(y => ({ label: y, value: y }))}
                 />
               </View>
               <View style={styles.selectorItem}>
@@ -116,7 +116,7 @@ export default function WeatherScreen() {
                   placeholder="Select Location"
                   value={region}
                   onValueChange={setRegion}
-                  options={['Western Area', 'Bo District', 'Kenema', 'Makeni']}
+                  options={['Western Area', 'Bo District', 'Kenema', 'Makeni'].map(r => ({ label: r, value: r }))}
                 />
               </View>
             </View>
@@ -128,7 +128,7 @@ export default function WeatherScreen() {
                   placeholder="Select Season"
                   value={season}
                   onValueChange={setSeason}
-                  options={['Dry Season', 'Rainy Season']}
+                  options={['Dry Season', 'Rainy Season'].map(s => ({ label: s, value: s }))}
                 />
               </View>
               <View style={styles.selectorItem}>
@@ -137,7 +137,7 @@ export default function WeatherScreen() {
                   placeholder="Select Planning"
                   value={planning}
                   onValueChange={setPlanning}
-                  options={['Rice Cycle', 'Cassava Cycle', 'Cocoa Prep']}
+                  options={['Rice Cycle', 'Cassava Cycle', 'Cocoa Prep'].map(p => ({ label: p, value: p }))}
                 />
               </View>
             </View>

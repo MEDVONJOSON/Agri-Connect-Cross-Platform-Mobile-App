@@ -14,6 +14,7 @@ import {
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { apiClient } from '../../../lib/api';
 import { useAuth } from '../../../contexts/AuthContext';
+import { useMarketplaceStore } from '../../../hooks/useMarketplaceStore';
 import { Card } from '../../../components/ui/Card';
 import { Button } from '../../../components/ui/Button';
 import { Input } from '../../../components/ui/Input';
@@ -24,7 +25,7 @@ import {
   ChevronLeft,
   ShoppingBag,
   MapPin,
-  User,
+  UserIcon,
   Phone,
   Mail,
   Tag as TagIcon,
@@ -49,6 +50,7 @@ interface Product {
   unit: string;
   quantity_available: string;
   seller_name: string;
+  seller_id: string;
   seller_location: string;
   district: string;
   chiefdom?: string;
@@ -64,6 +66,7 @@ export default function ProductDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const { user } = useAuth();
+  const { placeOrder } = useMarketplaceStore();
   const [product, setProduct] = useState<Product | null>(null);
   const [loading, setLoading] = useState(true);
   const [showInquiryModal, setShowInquiryModal] = useState(false);
@@ -282,7 +285,16 @@ export default function ProductDetailScreen() {
                 {
                   text: 'Pay on Delivery',
                   onPress: () => {
-                    Alert.alert('Order Created', 'Your order has been sent to the seller. We recommend using our logistics partners for safe delivery.');
+                    placeOrder({
+                      product_id: product.id,
+                      product_name: product.product_name,
+                      buyer_id: user?.email || 'guest',
+                      seller_id: product.seller_id || 'unknown',
+                      amount: parseFloat(product.price),
+                      status: 'PENDING'
+                    });
+                    Alert.alert('Success', `Order created! You can track it in the ${user?.role === 'buyer' ? 'Purchases' : 'Sales'} tab.`);
+                    router.replace('/(tabs)/orders');
                   }
                 },
                 { text: 'Cancel', style: 'cancel' }
@@ -501,7 +513,7 @@ const styles = StyleSheet.create({
     width: 60,
     height: 60,
     borderRadius: 30,
-    backgroundColor: Colors.primary,
+    backgroundColor: '#E2E8F0',
     justifyContent: 'center',
     alignItems: 'center',
     position: 'relative',

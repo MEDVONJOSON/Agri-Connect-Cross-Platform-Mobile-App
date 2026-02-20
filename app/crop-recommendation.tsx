@@ -16,16 +16,15 @@ import { Input } from '../components/ui/Input';
 import Colors from '../constants/Colors';
 import { LinearGradient } from 'expo-linear-gradient';
 import {
-  Sprout,
   Thermometer,
   Droplets,
   ChevronLeft,
   Info,
   Activity,
-  Wind,
-  Search,
+  Sprout,
   CheckCircle2
 } from '../components/icons';
+import { Badge } from '../components/ui/Badge';
 
 export default function CropRecommendationScreen() {
   const router = useRouter();

@@ -13,39 +13,41 @@ import {
 import { useRouter } from 'expo-router';
 import { useAuth } from '../../contexts/AuthContext';
 import { Button } from '../../components/ui/Button';
-import { Input } from '../../components/ui/Input';
 import Colors from '../../constants/Colors';
 import { User as UserType } from '../../lib/auth';
 import { LinearGradient } from 'expo-linear-gradient';
+import AgriConnectLogo from '../../components/AgriConnectLogo';
 import {
   Sprout,
-  Mail,
-  Lock,
-  User as UserIcon,
   ShoppingBag,
-  ShieldCheck,
-  ChevronRight
+  Truck,
+  Phone,
+  Lock
 } from '../../components/icons';
 
 export default function LoginScreen() {
   const router = useRouter();
   const { login } = useAuth();
-  const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [role, setRole] = useState<UserType['role']>('farmer');
   const [loading, setLoading] = useState(false);
 
   const handleLogin = async () => {
-    if (!email.trim()) {
-      Alert.alert('Error', 'Please enter your email');
+    if (!phone.trim()) {
+      Alert.alert('Error', 'Please enter your phone number');
       return;
     }
 
     setLoading(true);
     try {
-      const success = await login(email, password, role);
+      const success = await login(phone, password, role);
       if (success) {
-        router.replace('/(tabs)' as any);
+        if (role === 'admin' || role === 'super_admin') {
+          router.replace('/admin');
+        } else {
+          router.replace('/(tabs)');
+        }
       } else {
         Alert.alert('Error', 'Login failed. Please check your credentials.');
       }
@@ -57,15 +59,22 @@ export default function LoginScreen() {
   };
 
   const roles = [
-    { id: 'farmer', label: 'Farmer', icon: Sprout },
-    { id: 'buyer', label: 'Buyer', icon: ShoppingBag },
-    { id: 'admin', label: 'Admin', icon: ShieldCheck },
+    { id: 'farmer', label: 'Farmer', icon: Sprout, color: Colors.primary },
+    { id: 'buyer', label: 'Buyer', icon: ShoppingBag, color: Colors.secondary },
+    { id: 'logistics', label: 'Logistics', icon: Truck, color: '#F59E0B' },
   ];
 
   return (
     <View style={styles.container}>
+      {/* Branding Gradient */}
       <LinearGradient
-        colors={[Colors.primary, '#15803d', '#064e3b']}
+        colors={[
+          role === 'buyer' ? Colors.secondary : Colors.primary,
+          '#ffffff',
+          '#ffffff'
+        ]}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
         style={styles.background}
       />
 
@@ -78,15 +87,17 @@ export default function LoginScreen() {
           keyboardShouldPersistTaps="handled"
         >
           <View style={styles.header}>
-            <View style={styles.logoCircle}>
-              <Sprout size={48} color={Colors.white} />
+            <View style={styles.logoContainer}>
+              <AgriConnectLogo width={140} height={140} />
             </View>
-            <Text style={styles.title}>Agri Connect</Text>
+            <Text style={[styles.title, { color: role === 'buyer' ? Colors.secondary : Colors.primary }]}>
+              Agri Connect
+            </Text>
             <Text style={styles.subtitle}>Empowering Farmers, Connecting Markets</Text>
           </View>
 
-          <View style={styles.formCard}>
-            <Text style={styles.formTitle}>Sign In</Text>
+          <View style={[styles.formCard, { borderTopColor: role === 'buyer' ? Colors.secondary : Colors.primary }]}>
+            <Text style={styles.formTitle}>Welcome Back</Text>
 
             <View style={styles.roleContainer}>
               {roles.map((r) => (
@@ -94,34 +105,41 @@ export default function LoginScreen() {
                   key={r.id}
                   style={[
                     styles.roleTab,
-                    role === r.id && styles.roleTabActive
+                    role === r.id && { backgroundColor: r.color + '20', borderColor: r.color }
                   ]}
                   onPress={() => setRole(r.id as UserType['role'])}
                 >
-                  <r.icon size={20} color={role === r.id ? Colors.white : '#9CA3AF'} />
+                  <r.icon
+                    size={20}
+                    color={role === r.id ? r.color : '#9CA3AF'}
+                  />
                   <Text style={[
                     styles.roleTabText,
-                    role === r.id && styles.roleTabTextActive
+                    role === r.id && { color: r.color, fontWeight: 'bold' }
                   ]}>{r.label}</Text>
                 </TouchableOpacity>
               ))}
             </View>
 
             <View style={styles.inputWrapper}>
-              <Mail size={20} color={Colors.primary} style={styles.inputIcon} />
+              <View style={styles.inputIcon}>
+                <Phone size={20} color={role === 'buyer' ? Colors.secondary : Colors.primary} />
+              </View>
               <TextInput
                 style={styles.textInput}
-                placeholder="Email Address"
-                value={email}
-                onChangeText={setEmail}
-                keyboardType="email-address"
+                placeholder="Phone Number"
+                value={phone}
+                onChangeText={setPhone}
+                keyboardType="phone-pad"
                 autoCapitalize="none"
                 placeholderTextColor="#9CA3AF"
               />
             </View>
 
             <View style={styles.inputWrapper}>
-              <Lock size={20} color={Colors.primary} style={styles.inputIcon} />
+              <View style={styles.inputIcon}>
+                <Lock size={20} color={role === 'buyer' ? Colors.secondary : Colors.primary} />
+              </View>
               <TextInput
                 style={styles.textInput}
                 placeholder="Password (Optional)"
@@ -134,20 +152,24 @@ export default function LoginScreen() {
             </View>
 
             <TouchableOpacity style={styles.forgotBtn}>
-              <Text style={styles.forgotText}>Forgot Password?</Text>
+              <Text style={[styles.forgotText, { color: role === 'buyer' ? Colors.secondary : Colors.primary }]}>
+                Forgot Password?
+              </Text>
             </TouchableOpacity>
 
             <Button
-              title="Welcome Back"
+              title="Sign In"
               onPress={handleLogin}
               loading={loading}
-              style={styles.loginButton}
+              style={[styles.loginButton, { backgroundColor: role === 'buyer' ? Colors.secondary : Colors.primary }]}
             />
 
             <View style={styles.footer}>
               <Text style={styles.footerText}>New to Agri Connect? </Text>
-              <TouchableOpacity onPress={() => router.push('/(auth)/signup' as any)}>
-                <Text style={styles.linkText}>Create Account</Text>
+              <TouchableOpacity onPress={() => router.push('/(auth)/signup')}>
+                <Text style={[styles.linkText, { color: role === 'buyer' ? Colors.secondary : Colors.primary }]}>
+                  Create Account
+                </Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -162,54 +184,59 @@ export default function LoginScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#064e3b',
+    backgroundColor: '#F8FAFC',
   },
   background: {
-    ...StyleSheet.absoluteFillObject,
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: '40%',
   },
   scrollContent: {
     flexGrow: 1,
     padding: 24,
-    paddingTop: 80,
+    paddingTop: 60,
     paddingBottom: 40,
   },
   header: {
     alignItems: 'center',
-    marginBottom: 40,
+    marginBottom: 32,
   },
-  logoCircle: {
-    width: 100,
-    height: 100,
-    borderRadius: 50,
-    backgroundColor: 'rgba(255,255,255,0.2)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    borderWidth: 2,
-    borderColor: 'rgba(255,255,255,0.3)',
-    marginBottom: 16,
+  logoContainer: {
+    marginBottom: 24,
+    shadowColor: Colors.primary,
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.25,
+    shadowRadius: 10,
+    elevation: 8,
   },
   title: {
-    fontSize: 36,
+    fontSize: 32,
     fontWeight: 'bold',
-    color: Colors.white,
     letterSpacing: 1,
+    textShadowColor: 'rgba(0, 0, 0, 0.1)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 2,
   },
   subtitle: {
     fontSize: 16,
-    color: Colors.white,
-    opacity: 0.8,
+    color: '#475569',
+    opacity: 0.9,
     textAlign: 'center',
     marginTop: 4,
+    fontWeight: '500',
   },
   formCard: {
     backgroundColor: Colors.white,
     borderRadius: 32,
     padding: 32,
-    elevation: 20,
+    elevation: 10,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.3,
+    shadowOpacity: 0.1,
     shadowRadius: 20,
+    borderTopWidth: 4,
   },
   formTitle: {
     fontSize: 24,
@@ -220,10 +247,8 @@ const styles = StyleSheet.create({
   },
   roleContainer: {
     flexDirection: 'row',
-    backgroundColor: '#F3F4F6',
-    borderRadius: 16,
-    padding: 6,
     marginBottom: 24,
+    gap: 8,
   },
   roleTab: {
     flex: 1,
@@ -232,31 +257,23 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingVertical: 12,
     borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    backgroundColor: '#F8FAFC',
     gap: 8,
-  },
-  roleTabActive: {
-    backgroundColor: Colors.primary,
-    elevation: 4,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
   },
   roleTabText: {
     fontSize: 13,
     fontWeight: '600',
-    color: '#6B7280',
-  },
-  roleTabTextActive: {
-    color: Colors.white,
+    color: '#64748B',
   },
   inputWrapper: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#F9FAFB',
+    backgroundColor: '#F1F5F9',
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: '#E5E7EB',
+    borderColor: 'transparent',
     marginBottom: 16,
     paddingHorizontal: 16,
     height: 56,
@@ -274,13 +291,17 @@ const styles = StyleSheet.create({
     marginBottom: 24,
   },
   forgotText: {
-    color: Colors.primary,
     fontSize: 14,
     fontWeight: '600',
   },
   loginButton: {
     height: 56,
     borderRadius: 16,
+    elevation: 4,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.2,
+    shadowRadius: 4,
   },
   footer: {
     flexDirection: 'row',
@@ -289,17 +310,15 @@ const styles = StyleSheet.create({
   },
   footerText: {
     fontSize: 14,
-    color: '#6B7280',
+    color: '#64748B',
   },
   linkText: {
     fontSize: 14,
-    color: Colors.primary,
     fontWeight: 'bold',
   },
   copyright: {
     textAlign: 'center',
-    color: Colors.white,
-    opacity: 0.6,
+    color: '#94A3B8',
     fontSize: 12,
     marginTop: 40,
   },

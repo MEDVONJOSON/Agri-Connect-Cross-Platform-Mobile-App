@@ -15,9 +15,10 @@ interface PremiumGateProps {
     showPreview?: boolean; // If true, shows blurred content behind lock
 }
 
-const TIER_LEVELS = {
+const TIER_LEVELS: Record<string, number> = {
     'FREE': 0,
     'PRO_FARMER': 1,
+    'PRO_BUYER': 1,
     'PRO_INVESTOR': 2
 };
 

@@ -1,0 +1,12 @@
+﻿app/(tabs)/agri-ai.tsx(733,37): error TS2304: Cannot find name 'renderDiagnosisFlow'.
+app/(tabs)/invest.tsx(500,5): error TS1117: An object literal cannot have multiple properties with the same name.
+app/(tabs)/invest.tsx(526,5): error TS1117: An object literal cannot have multiple properties with the same name.
+app/(tabs)/invest.tsx(532,5): error TS1117: An object literal cannot have multiple properties with the same name.
+app/(tabs)/logistics.tsx(385,5): error TS1117: An object literal cannot have multiple properties with the same name.
+app/(tabs)/logistics.tsx(411,5): error TS1117: An object literal cannot have multiple properties with the same name.
+app/(tabs)/logistics.tsx(417,5): error TS1117: An object literal cannot have multiple properties with the same name.
+app/(tabs)/marketplace.tsx(743,3): error TS1117: An object literal cannot have multiple properties with the same name.
+app/(tabs)/marketplace.tsx(769,3): error TS1117: An object literal cannot have multiple properties with the same name.
+app/(tabs)/records.tsx(445,5): error TS1117: An object literal cannot have multiple properties with the same name.
+app/(tabs)/records.tsx(470,5): error TS1117: An object literal cannot have multiple properties with the same name.
+app/(tabs)/records.tsx(476,5): error TS1117: An object literal cannot have multiple properties with the same name.

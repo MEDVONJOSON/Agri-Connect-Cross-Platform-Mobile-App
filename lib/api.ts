@@ -1,5 +1,5 @@
 import axios, { AxiosInstance, AxiosError } from 'axios';
-import { API_URL } from './api-config';
+import { auth } from './auth';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 class ApiClient {
@@ -7,26 +7,16 @@ class ApiClient {
 
   constructor() {
     this.client = axios.create({
-      baseURL: API_URL,
-      timeout: 30000,
-      headers: {
-        'Content-Type': 'application/json',
-      },
+      baseURL: 'https://agriconnect-api.onrender.com', // Placeholder for now
+      timeout: 10000,
     });
 
     // Request interceptor
     this.client.interceptors.request.use(
       async (config) => {
-        // Add auth token if available
-        const user = await AsyncStorage.getItem('agri_user_session');
-        if (user) {
-          try {
-            const userData = JSON.parse(user);
-            // Add any auth headers if needed
-            // config.headers.Authorization = `Bearer ${userData.token}`;
-          } catch (e) {
-            // Ignore parsing errors
-          }
+        const tokens = await auth.getTokens();
+        if (tokens && tokens.accessToken) {
+          config.headers.Authorization = `Bearer ${tokens.accessToken}`;
         }
         return config;
       },
@@ -38,16 +28,30 @@ class ApiClient {
     // Response interceptor
     this.client.interceptors.response.use(
       (response) => response,
-      (error: AxiosError) => {
-        // Handle common errors
+      async (error: AxiosError) => {
+        const originalRequest = error.config as any;
+
+        if (error.response?.status === 401 && !originalRequest._retry) {
+          originalRequest._retry = true;
+
+          try {
+            const newToken = await auth.refreshToken();
+            if (newToken) {
+              originalRequest.headers.Authorization = `Bearer ${newToken}`;
+              return this.client(originalRequest);
+            }
+          } catch (refreshError) {
+            // Refresh failed, user should likely be logged out
+            await auth.logout();
+            return Promise.reject(refreshError);
+          }
+        }
+
         if (error.response) {
-          // Server responded with error status
           console.error('API Error:', error.response.status, error.response.data);
         } else if (error.request) {
-          // Request made but no response
           console.error('Network Error:', error.message);
         } else {
-          // Something else happened
           console.error('Error:', error.message);
         }
         return Promise.reject(error);

@@ -27,7 +27,8 @@ import {
   Sprout,
   CheckCircle2,
   ChevronLeft,
-  Upload
+  Upload,
+  Info
 } from '../components/icons';
 
 const CROP_TYPES = ['Rice', 'Cassava', 'Cocoa', 'Coffee', 'Corn', 'Other'];
@@ -146,7 +147,7 @@ export default function DiseaseDetectionScreen() {
               placeholder="Select Crop Type"
               value={cropType}
               onValueChange={setCropType}
-              options={CROP_TYPES}
+              options={CROP_TYPES.map(c => ({ label: c, value: c }))}
             />
           </View>
 

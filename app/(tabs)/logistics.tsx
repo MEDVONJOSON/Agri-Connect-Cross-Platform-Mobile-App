@@ -23,7 +23,7 @@ import {
     Plus,
     Truck,
     CheckCircle2,
-    User,
+    UserIcon,
     ShieldCheck
 } from '../../components/icons';
 import { Skeleton } from '../../components/ui/Skeleton';
@@ -233,7 +233,7 @@ export default function LogisticsScreen() {
             <Card style={styles.profileCard}>
                 <View style={styles.pHeader}>
                     <View style={styles.pAvatar}>
-                        <User size={32} color="#fff" />
+                        <UserIcon size={32} color="#fff" />
                     </View>
                     <View>
                         <Text style={styles.pName}>Saidu Kamara</Text>
@@ -312,10 +312,22 @@ export default function LogisticsScreen() {
 
 const styles = StyleSheet.create({
     container: { flex: 1, backgroundColor: '#F3F4F6' },
-    header: { paddingTop: 60, paddingBottom: 20, paddingHorizontal: 24, borderBottomLeftRadius: 32, borderBottomRightRadius: 32 },
+    header: {
+        paddingTop: 60,
+        paddingBottom: 20,
+        paddingHorizontal: 24,
+        backgroundColor: '#FFFFFF',
+        borderBottomLeftRadius: 32,
+        borderBottomRightRadius: 32,
+        elevation: 8,
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 4 },
+        shadowOpacity: 0.08,
+        shadowRadius: 12,
+    },
     headerTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 },
-    headerTitle: { fontSize: 24, fontWeight: 'bold', color: '#fff' },
-    headerSubtitle: { fontSize: 13, color: 'rgba(255,255,255,0.8)', marginTop: 2 },
+    headerTitle: { fontSize: 32, fontWeight: '900', color: '#111827', letterSpacing: -1 },
+    headerSubtitle: { fontSize: 13, color: '#6B7280', marginTop: 2 },
     statsBtn: { width: 44, height: 44, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.2)', justifyContent: 'center', alignItems: 'center' },
     tabsRow: { flexDirection: 'row', gap: 12, marginTop: 10 },
     tab: { paddingHorizontal: 16, paddingVertical: 8, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.1)' },
@@ -382,19 +394,6 @@ const styles = StyleSheet.create({
     vInput: { backgroundColor: '#F9FAFB', padding: 12, borderRadius: 12, borderWidth: 1, borderColor: '#E5E7EB', fontSize: 14, color: '#1F2937' },
     editBtn: { backgroundColor: '#0369A1', padding: 16, borderRadius: 16, alignItems: 'center' },
     editBtnText: { color: '#fff', fontWeight: 'bold' },
-    header: {
-        paddingTop: 60,
-        paddingBottom: 20,
-        paddingHorizontal: 24,
-        backgroundColor: '#FFFFFF',
-        borderBottomLeftRadius: 32,
-        borderBottomRightRadius: 32,
-        elevation: 8,
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.08,
-        shadowRadius: 12,
-    },
     headerIconWrapper: {
         flexDirection: 'row',
         alignItems: 'center',
@@ -404,19 +403,8 @@ const styles = StyleSheet.create({
         width: 56,
         height: 56,
         borderRadius: 16,
-        backgroundColor: '#F0FDF4',
+        backgroundColor: '#F1F5F9',
         justifyContent: 'center',
         alignItems: 'center',
-    },
-    headerTitle: {
-        fontSize: 32,
-        fontWeight: '900',
-        color: '#111827',
-        letterSpacing: -1,
-    },
-    headerSubtitle: {
-        fontSize: 13,
-        color: '#6B7280',
-        marginTop: 2,
     },
 });

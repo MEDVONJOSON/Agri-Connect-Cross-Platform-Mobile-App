@@ -12,12 +12,15 @@ interface Product {
     unit: string;
     quantity_available: string;
     seller_name: string;
+    seller_id: string;
     seller_location: string;
     district: string;
     chiefdom?: string;
     is_verified?: boolean; // Trust Factor
     description?: string;
     image_url?: string;
+    status: 'pending' | 'approved' | 'rejected';
+    rejection_reason?: string;
 }
 
 interface TrustScore {
@@ -33,8 +36,10 @@ interface Order {
     product_name: string;
     buyer_id: string;
     seller_id: string;
-    amount: number;
-    status: 'PENDING' | 'ESCROW' | 'SHIPPED' | 'DELIVERED' | 'COMPLETED';
+    amount: number; // Subtotal (Product Price)
+    service_fee: number; // 5% Platform Fee
+    total_amount: number; // Subtotal + Fee
+    status: 'PENDING' | 'ESCROW' | 'SHIPPED' | 'DELIVERED' | 'COMPLETED' | 'CANCELLED';
     date: string;
 }
 
@@ -46,8 +51,10 @@ interface MarketplaceState {
     error: string | null;
     fetchProducts: () => Promise<void>;
     setProducts: (products: Product[]) => void;
-    placeOrder: (order: Omit<Order, 'id' | 'date'>) => void;
+    placeOrder: (order: Omit<Order, 'id' | 'date' | 'service_fee' | 'total_amount'>) => void;
     updateOrderStatus: (orderId: string, status: Order['status']) => void;
+    addProduct: (product: Omit<Product, 'id' | 'status'>) => void;
+    updateProductStatus: (productId: number, status: Product['status'], reason?: string) => void;
     getTrustScore: (sellerId: string) => TrustScore;
 }
 
@@ -66,8 +73,13 @@ export const useMarketplaceStore = create<MarketplaceState>()(
                 set({ loading: true, error: null });
                 try {
                     const data = await apiClient.getProducts();
+                    // Auto-approve mock data for demo purposes if status is missing
+                    const processedData = data.map((p: any) => ({
+                        ...p,
+                        status: p.status || 'approved'
+                    }));
                     set({
-                        products: data,
+                        products: processedData,
                         lastUpdated: Date.now(),
                         loading: false
                     });
@@ -82,8 +94,14 @@ export const useMarketplaceStore = create<MarketplaceState>()(
             },
 
             placeOrder: (orderData) => {
+                const subtotal = orderData.amount;
+                const serviceFee = subtotal * 0.05; // 5% Fee
+                const total = subtotal + serviceFee;
+
                 const newOrder: Order = {
                     ...orderData,
+                    service_fee: serviceFee,
+                    total_amount: total,
                     id: Math.random().toString(36).substring(7).toUpperCase(),
                     date: new Date().toISOString(),
                 };
@@ -95,6 +113,28 @@ export const useMarketplaceStore = create<MarketplaceState>()(
             updateOrderStatus: (orderId, status) => {
                 set((state) => ({
                     orders: state.orders.map((o) => o.id === orderId ? { ...o, status } : o)
+                }));
+            },
+
+            addProduct: (productData) => {
+                const newProduct: Product = {
+                    ...productData,
+                    id: Math.floor(Math.random() * 10000), // Temp ID
+                    status: 'pending', // Default to pending for verification
+                };
+                set((state) => ({
+                    // Add to top of list
+                    products: [newProduct, ...state.products],
+                    lastUpdated: Date.now()
+                }));
+            },
+
+            updateProductStatus: (productId, status, reason) => {
+                set((state) => ({
+                    products: state.products.map((p) =>
+                        p.id === productId ? { ...p, status, rejection_reason: reason } : p
+                    ),
+                    lastUpdated: Date.now()
                 }));
             },
 

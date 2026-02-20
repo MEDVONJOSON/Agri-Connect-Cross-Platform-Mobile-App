@@ -9,12 +9,15 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useMarketplaceStore } from '../../hooks/useMarketplaceStore';
+import { useCartStore } from '../../hooks/useCartStore';
 import Colors from '../../constants/Colors';
+import { useAuth } from '../../contexts/AuthContext';
 import { Card } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
 import {
     CheckCircle2,
     ShoppingBag,
+    ShoppingCart,
     Package,
     Clock
 } from '../../components/icons';
@@ -23,8 +26,23 @@ import { AnimatedButton } from '../../components/ui/AnimatedButton';
 
 export default function OrdersScreen() {
     const router = useRouter();
+    const { user } = useAuth();
     const { orders } = useMarketplaceStore();
+    const { items } = useCartStore();
     const [refreshing, setRefreshing] = useState(false);
+
+    const isBuyer = user?.role === 'buyer';
+    const currentUserId = user?.email || 'guest';
+
+    // Filter orders based on user role and ID
+    const userOrders = orders.filter(order => {
+        if (isBuyer) {
+            return order.buyer_id === currentUserId;
+        } else {
+            // Farmer/Seller view: show orders where they are the seller
+            return order.seller_id === currentUserId || order.seller_id === 'unknown'; // Show demo orders for now
+        }
+    });
 
     const getStatusColor = (status: string) => {
         switch (status) {
@@ -45,15 +63,32 @@ export default function OrdersScreen() {
     return (
         <View style={styles.container}>
             <LinearGradient colors={[Colors.primary, '#15803d']} style={styles.header}>
-                <Text style={styles.headerTitle}>My Orders</Text>
-                <Text style={styles.headerSubtitle}>Track your marketplace trades</Text>
+                <View style={styles.headerRow}>
+                    <View>
+                        <Text style={styles.headerTitle}>{isBuyer ? 'My Purchases' : 'My Sales'}</Text>
+                        <Text style={styles.headerSubtitle}>{isBuyer ? 'Track your purchases' : 'Track your sales'}</Text>
+                    </View>
+                    {isBuyer && (
+                        <TouchableOpacity
+                            onPress={() => router.push('/marketplace/cart')}
+                            style={styles.cartBtn}
+                        >
+                            <ShoppingCart size={22} color="#fff" strokeWidth={2.5} />
+                            {items.length > 0 && (
+                                <View style={styles.cartBadgeSmall}>
+                                    <Text style={styles.cartBadgeTextSmall}>{items.length}</Text>
+                                </View>
+                            )}
+                        </TouchableOpacity>
+                    )}
+                </View>
             </LinearGradient>
 
             <ScrollView
                 contentContainerStyle={styles.scrollContent}
                 refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
             >
-                {orders.length === 0 ? (
+                {userOrders.length === 0 ? (
                     <View style={styles.emptyContainer}>
                         <View style={styles.emptyIconBg}>
                             <ShoppingBag size={48} color={Colors.primary} />
@@ -61,7 +96,7 @@ export default function OrdersScreen() {
                                 <Package size={20} color="#fff" />
                             </View>
                         </View>
-                        <Text style={styles.emptyText}>No orders placed yet</Text>
+                        <Text style={styles.emptyText}>{isBuyer ? 'No purchases yet' : 'No sales yet'}</Text>
                         <Text style={styles.emptySubtext}>Your marketplace purchases and sales will appear here.</Text>
                         <AnimatedButton
                             style={styles.browseBtn}
@@ -72,11 +107,11 @@ export default function OrdersScreen() {
                         </AnimatedButton>
                     </View>
                 ) : (
-                    orders.map((order) => (
+                    userOrders.map((order) => (
                         <Card key={order.id} style={styles.orderCard}>
                             <View style={styles.orderHeader}>
                                 <View>
-                                    <Text style={styles.orderId}>ORDER #{order.id}</Text>
+                                    <Text style={styles.orderId}>{isBuyer ? 'PURCHASE' : 'SALE'} #{order.id}</Text>
                                     <Text style={styles.orderDate}>{new Date(order.date).toLocaleDateString()}</Text>
                                 </View>
                                 <Badge style={{ backgroundColor: getStatusColor(order.status) }} textStyle={{ color: '#fff' }}>
@@ -90,7 +125,22 @@ export default function OrdersScreen() {
                                 </View>
                                 <View style={styles.productInfo}>
                                     <Text style={styles.productName}>{order.product_name}</Text>
-                                    <Text style={styles.orderAmount}>Le {order.amount.toLocaleString()}</Text>
+
+                                    {/* Price Breakdown */}
+                                    <View style={styles.priceBreakdown}>
+                                        <View style={styles.priceRow}>
+                                            <Text style={styles.priceLabel}>Subtotal</Text>
+                                            <Text style={styles.priceValue}>Le {(order.amount || 0).toLocaleString()}</Text>
+                                        </View>
+                                        <View style={styles.priceRow}>
+                                            <Text style={styles.priceLabel}>Service Fee (5%)</Text>
+                                            <Text style={styles.priceValue}>Le {(order.service_fee || (order.amount || 0) * 0.05).toLocaleString(undefined, { maximumFractionDigits: 0 })}</Text>
+                                        </View>
+                                        <View style={[styles.priceRow, styles.totalRow]}>
+                                            <Text style={styles.totalLabel}>Total Paid</Text>
+                                            <Text style={styles.totalValue}>Le {(order.total_amount || (order.amount || 0) * 1.05).toLocaleString(undefined, { maximumFractionDigits: 0 })}</Text>
+                                        </View>
+                                    </View>
                                 </View>
                             </View>
 
@@ -153,6 +203,38 @@ const styles = StyleSheet.create({
         color: 'rgba(255,255,255,0.8)',
         marginTop: 4,
     },
+    headerRow: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+    },
+    cartBtn: {
+        width: 44,
+        height: 44,
+        borderRadius: 22,
+        backgroundColor: 'rgba(255,255,255,0.15)',
+        justifyContent: 'center',
+        alignItems: 'center',
+        position: 'relative',
+    },
+    cartBadgeSmall: {
+        position: 'absolute',
+        top: -2,
+        right: -2,
+        backgroundColor: '#EF4444',
+        width: 16,
+        height: 16,
+        borderRadius: 8,
+        justifyContent: 'center',
+        alignItems: 'center',
+        borderWidth: 1.5,
+        borderColor: '#fff',
+    },
+    cartBadgeTextSmall: {
+        color: '#fff',
+        fontSize: 8,
+        fontWeight: 'bold',
+    },
     scrollContent: {
         padding: 20,
         paddingBottom: 40,
@@ -209,6 +291,43 @@ const styles = StyleSheet.create({
         color: Colors.primary,
         fontWeight: 'bold',
         marginTop: 2,
+    },
+    priceBreakdown: {
+        marginTop: 8,
+        paddingTop: 8,
+        borderTopWidth: 1,
+        borderTopColor: '#F3F4F6',
+        gap: 6,
+    },
+    priceRow: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+    },
+    priceLabel: {
+        fontSize: 12,
+        color: '#6B7280',
+    },
+    priceValue: {
+        fontSize: 12,
+        color: '#374151',
+        fontWeight: '500',
+    },
+    totalRow: {
+        marginTop: 4,
+        paddingTop: 4,
+        borderTopWidth: 1,
+        borderTopColor: '#F3F4F6',
+    },
+    totalLabel: {
+        fontSize: 13,
+        fontWeight: 'bold',
+        color: '#111827',
+    },
+    totalValue: {
+        fontSize: 14,
+        fontWeight: 'bold',
+        color: Colors.primary,
     },
     trackingInfo: {
         marginTop: 16,
