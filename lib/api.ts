@@ -1,13 +1,14 @@
 import axios, { AxiosInstance, AxiosError } from 'axios';
 import { auth } from './auth';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { API_URL } from './api-config';
 
 class ApiClient {
   private client: AxiosInstance;
 
   constructor() {
     this.client = axios.create({
-      baseURL: 'https://agriconnect-api.onrender.com', // Placeholder for now
+      baseURL: API_URL,
       timeout: 10000,
     });
 
@@ -135,6 +136,45 @@ class ApiClient {
   // Health check
   async healthCheck() {
     const response = await this.client.get('/api/health');
+    return response.data;
+  }
+
+  // Orders API
+  async getOrders(params?: { buyer_id?: string; seller_id?: string }) {
+    const response = await this.client.get('/api/marketplace/orders', { params });
+    return response.data;
+  }
+
+  // Inquiries API
+  async getInquiries(params?: { seller_id?: string; product_id?: string }) {
+    const response = await this.client.get('/api/marketplace/inquiries', { params });
+    return response.data;
+  }
+
+  // Community Posts
+  async getPosts() {
+    const response = await this.client.get('/api/community/posts');
+    return response.data;
+  }
+
+  async createPost(postData: any) {
+    const response = await this.client.post('/api/community/posts', postData);
+    return response.data;
+  }
+
+  async likePost(postId: number) {
+    const response = await this.client.post(`/api/community/posts/${postId}/like`);
+    return response.data;
+  }
+
+  // Auth API
+  async registerUser(data: { phone: string; name: string; password?: string; role: string; location?: string }) {
+    const response = await this.client.post('/api/auth/register', data);
+    return response.data;
+  }
+
+  async loginUser(data: { phone: string; role?: string }) {
+    const response = await this.client.post('/api/auth/login', data);
     return response.data;
   }
 }

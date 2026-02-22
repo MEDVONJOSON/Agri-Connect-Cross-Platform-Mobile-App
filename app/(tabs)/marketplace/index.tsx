@@ -86,6 +86,7 @@ export default function MarketplaceScreen() {
         name: '',
         price: '',
         quantity: '',
+        unit: 'kg',
         location: user?.location || '',
         category: 'Crops',
         image: null as string | null
@@ -111,32 +112,33 @@ export default function MarketplaceScreen() {
         }
         setSubmitting(true);
 
-        // Simulate network delay
-        setTimeout(() => {
-            addProduct({
+        try {
+            await addProduct({
                 product_name: sellForm.name,
                 price: sellForm.price,
-                quantity_available: sellForm.quantity || 'N/A',
-                category: 'Crops', // Default
-                unit: 'unit',
-                seller_name: user?.name || 'Me',
-                seller_id: user?.email || 'guest',
-                seller_location: sellForm.location,
-                district: 'Minna', // Mock
+                quantity_available: sellForm.quantity || '1',
+                category: sellForm.category || 'Crops',
+                unit: sellForm.unit,
+                seller_name: user?.name || 'Farmer',
+                seller_phone: user?.phone || '',
+                seller_id: user?.phone || user?.id || 'guest',
+                seller_location: sellForm.location || user?.location || 'Sierra Leone',
+                district: user?.location || 'Sierra Leone',
                 description: 'Fresh from the farm',
-                image_url: sellForm.image || 'https://images.unsplash.com/photo-1595113333347-97507eb8b387?q=80&w=200', // Use uploaded or placeholder
+                image_url: sellForm.image || '',
                 is_verified: false
             });
 
-            setSubmitting(false);
             setShowSellModal(false);
-            setSellForm({ name: '', price: '', quantity: '', location: user?.location || '', category: 'Crops', image: null });
-            Alert.alert('Success', 'Your produce is now live!');
-
-            // Switch to "My Listings" to show the new item
+            setSellForm({ name: '', price: '', quantity: '', unit: 'kg', location: user?.location || '', category: 'Crops', image: null });
+            Alert.alert('Success', 'Your produce is now live on the marketplace!');
             setShowMyListings(true);
             setSelectedCategory('All');
-        }, 1000);
+        } catch (error) {
+            Alert.alert('Error', 'Failed to list product. Please try again.');
+        } finally {
+            setSubmitting(false);
+        }
     };
 
     const categories = ['All', 'Crops', 'Livestock', 'Processed Goods', 'Agri-Inputs', 'Equipment'];
@@ -178,8 +180,12 @@ export default function MarketplaceScreen() {
             filtered = filtered.filter((p) => p.is_verified);
         }
         if (showMyListings) {
-            // Filter by seller name matching user name or just assume "Me" for now since we don't have IDs
-            filtered = filtered.filter((p) => p.seller_name === user?.name || p.seller_name === 'Me');
+            const myId = user?.phone || user?.id;
+            const myName = user?.name;
+            filtered = filtered.filter((p) =>
+                (myId && p.seller_id === myId) ||
+                (myName && p.seller_name === myName)
+            );
         }
         if (searchQuery) {
             const query = searchQuery.toLowerCase();
@@ -396,6 +402,36 @@ export default function MarketplaceScreen() {
                                         value={sellForm.quantity}
                                         onChangeText={(t) => setSellForm({ ...sellForm, quantity: t })}
                                     />
+                                </View>
+                            </View>
+
+                            <View style={mystyles.inputGroup}>
+                                <Text style={mystyles.label}>Category</Text>
+                                <View style={mystyles.pillRow}>
+                                    {['Crops', 'Livestock', 'Processed Goods', 'Agri-Inputs', 'Equipment'].map((cat) => (
+                                        <TouchableOpacity
+                                            key={cat}
+                                            style={[mystyles.pill, sellForm.category === cat && mystyles.pillActive]}
+                                            onPress={() => setSellForm({ ...sellForm, category: cat })}
+                                        >
+                                            <Text style={[mystyles.pillText, sellForm.category === cat && mystyles.pillTextActive]}>{cat}</Text>
+                                        </TouchableOpacity>
+                                    ))}
+                                </View>
+                            </View>
+
+                            <View style={mystyles.inputGroup}>
+                                <Text style={mystyles.label}>Unit</Text>
+                                <View style={mystyles.pillRow}>
+                                    {['kg', 'bag', 'liter', 'crate', 'bundle', 'unit'].map((u) => (
+                                        <TouchableOpacity
+                                            key={u}
+                                            style={[mystyles.pill, sellForm.unit === u && mystyles.pillActive]}
+                                            onPress={() => setSellForm({ ...sellForm, unit: u })}
+                                        >
+                                            <Text style={[mystyles.pillText, sellForm.unit === u && mystyles.pillTextActive]}>{u}</Text>
+                                        </TouchableOpacity>
+                                    ))}
                                 </View>
                             </View>
 
@@ -946,5 +982,30 @@ const mystyles = StyleSheet.create({
         color: '#fff',
         fontSize: 16,
         fontWeight: 'bold',
+    },
+    pillRow: {
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        gap: 8,
+    },
+    pill: {
+        paddingHorizontal: 14,
+        paddingVertical: 8,
+        borderRadius: 20,
+        borderWidth: 1.5,
+        borderColor: '#E2E8F0',
+        backgroundColor: '#F8FAFC',
+    },
+    pillActive: {
+        borderColor: '#16A34A',
+        backgroundColor: '#F0FDF4',
+    },
+    pillText: {
+        fontSize: 13,
+        fontWeight: '600',
+        color: '#64748B',
+    },
+    pillTextActive: {
+        color: '#16A34A',
     },
 });

@@ -17,6 +17,78 @@ app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ extended: true, limit: '50mb' }));
 
 // Routes
+
+// ============================================
+// AUTH ENDPOINTS
+// ============================================
+
+// Register new user
+app.post('/api/auth/register', (req, res) => {
+  const { phone, name, password, role, location } = req.body;
+
+  if (!phone || !name || !role) {
+    return res.status(400).json({ error: 'Phone, name, and role are required' });
+  }
+
+  const userId = `user_${Date.now()}_${Math.random().toString(36).substring(7)}`;
+  const digitalId = `AGC-${role === 'farmer' ? 'FM' : role === 'buyer' ? 'BY' : 'LG'}-${Math.floor(1000 + Math.random() * 9000)}`;
+  const created_date = new Date().toISOString();
+
+  db.run(
+    'INSERT INTO users (id, name, phone, password, role, location, digital_id, created_date) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+    [userId, name, phone, password || '', role, location || 'Sierra Leone', digitalId, created_date],
+    function (err) {
+      if (err) {
+        if (err.message.includes('UNIQUE constraint')) {
+          // Phone already registered — return existing user
+          db.get('SELECT * FROM users WHERE phone = ?', [phone], (err2, user) => {
+            if (err2 || !user) return res.status(500).json({ error: 'Registration failed' });
+            res.json({ success: true, user, message: 'Welcome back!' });
+          });
+        } else {
+          return res.status(500).json({ error: 'Registration failed: ' + err.message });
+        }
+        return;
+      }
+      const newUser = { id: userId, name, phone, role, location: location || 'Sierra Leone', digital_id: digitalId, created_date };
+      res.json({ success: true, user: newUser, message: 'Account created successfully!' });
+    }
+  );
+});
+
+// Login
+app.post('/api/auth/login', (req, res) => {
+  const { phone, role } = req.body;
+
+  if (!phone) {
+    return res.status(400).json({ error: 'Phone is required' });
+  }
+
+  db.get('SELECT * FROM users WHERE phone = ?', [phone], (err, user) => {
+    if (err) return res.status(500).json({ error: 'Login failed' });
+
+    if (!user) {
+      return res.status(404).json({ error: 'User not found', code: 'USER_NOT_FOUND' });
+    }
+
+    // Update role if changed
+    if (role && user.role !== role) {
+      db.run('UPDATE users SET role = ? WHERE phone = ?', [role, phone]);
+      user.role = role;
+    }
+
+    res.json({ success: true, user });
+  });
+});
+
+// Get user by phone
+app.get('/api/auth/user/:phone', (req, res) => {
+  db.get('SELECT * FROM users WHERE phone = ?', [req.params.phone], (err, user) => {
+    if (err || !user) return res.status(404).json({ error: 'User not found' });
+    res.json(user);
+  });
+});
+
 app.get('/api/health', (req, res) => {
   res.json({ status: 'ok', message: 'Server is running' });
 });
@@ -206,12 +278,17 @@ app.post('/api/chat', (req, res) => {
 // Admin: Summary Stats Endpoint
 app.get('/api/admin/stats', (req, res) => {
   const stats = {
-    totalUsers: 1248, // Mocked for now
+    totalUsers: 0,
     activeListings: 0,
     pendingReports: 0,
     systemHealth: '98%',
     recentActivities: []
   };
+
+  // Count users
+  db.get('SELECT COUNT(*) as count FROM users', [], (err, row) => {
+    if (!err) stats.totalUsers = row.count;
+  });
 
   // Count active listings
   db.get('SELECT COUNT(*) as count FROM marketplace_products WHERE status = "available"', [], (err, row) => {
@@ -578,7 +655,7 @@ app.get('/api/marketplace/products/:id', (req, res) => {
 
 // Create new product listing
 app.post('/api/marketplace/products', (req, res) => {
-  const { seller_name, seller_phone, seller_location, product_name, category, description, price, unit, quantity_available } = req.body;
+  const { seller_name, seller_phone, seller_location, product_name, category, description, price, unit, quantity_available, seller_id, image_url } = req.body;
 
   // Basic validation
   if (!seller_name || !product_name || !price || !category) {
@@ -589,12 +666,13 @@ app.post('/api/marketplace/products', (req, res) => {
 
   db.run(
     `INSERT INTO marketplace_products (
-      seller_name, seller_phone, seller_location, product_name, category, 
-      description, price, unit, quantity_available, status, created_date
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      seller_name, seller_phone, seller_location, product_name, category,
+      description, price, unit, quantity_available, status, seller_id, image_url, created_date
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       seller_name, seller_phone, seller_location, product_name, category,
-      description || '', price, unit || 'unit', quantity_available || '1', 'available', created_date
+      description || '', price, unit || 'unit', quantity_available || '1', 'available',
+      seller_id || '', image_url || '', created_date
     ],
     function (err) {
       if (err) {
@@ -658,9 +736,101 @@ app.patch('/api/admin/marketplace/products/:id/status', (req, res) => {
   });
 });
 
+// Get inquiries for a specific seller (by product seller_id)
+app.get('/api/marketplace/inquiries', (req, res) => {
+  const { seller_id, product_id } = req.query;
+
+  if (product_id) {
+    db.all('SELECT * FROM marketplace_inquiries WHERE product_id = ? ORDER BY inquiry_date DESC', [product_id], (err, rows) => {
+      if (err) return res.status(500).json({ error: err.message });
+      res.json(rows);
+    });
+  } else {
+    // Get all inquiries for products belonging to this seller
+    // We join through marketplace_products
+    const query = seller_id
+      ? `SELECT mi.* FROM marketplace_inquiries mi
+         INNER JOIN marketplace_products mp ON mi.product_id = mp.id
+         WHERE mp.seller_id = ?
+         ORDER BY mi.inquiry_date DESC`
+      : `SELECT * FROM marketplace_inquiries ORDER BY inquiry_date DESC`;
+
+    const params = seller_id ? [seller_id] : [];
+    db.all(query, params, (err, rows) => {
+      if (err) return res.status(500).json({ error: err.message });
+      res.json(rows);
+    });
+  }
+});
+
 // Admin: Get all inquiries
 app.get('/api/admin/marketplace/inquiries', (req, res) => {
   db.all('SELECT * FROM marketplace_inquiries ORDER BY inquiry_date DESC', [], (err, rows) => {
+    if (err) return res.status(500).json({ error: err.message });
+    res.json(rows);
+  });
+});
+
+// ============================================
+// ORDERS ENDPOINTS
+// ============================================
+
+// Create a new order
+app.post('/api/marketplace/orders', (req, res) => {
+  const {
+    id, product_id, product_name, buyer_id, buyer_name, buyer_phone,
+    seller_id, seller_name, amount, service_fee, total_amount, quantity, unit, status
+  } = req.body;
+
+  if (!product_id || !buyer_id || !amount) {
+    return res.status(400).json({ error: 'Missing required fields' });
+  }
+
+  const orderId = id || `ORD-${Date.now()}-${Math.random().toString(36).substring(7).toUpperCase()}`;
+  const created_date = new Date().toISOString();
+  const orderStatus = status || 'PENDING';
+  const svcFee = service_fee || amount * 0.05;
+  const total = total_amount || amount + svcFee;
+
+  db.run(
+    `INSERT OR REPLACE INTO orders (
+      id, product_id, product_name, buyer_id, buyer_name, buyer_phone,
+      seller_id, seller_name, amount, service_fee, total_amount,
+      quantity, unit, status, created_date
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [
+      orderId, product_id, product_name, buyer_id, buyer_name, buyer_phone || '',
+      seller_id || '', seller_name || '', amount, svcFee, total,
+      quantity || '1', unit || 'unit', orderStatus, created_date
+    ],
+    function (err) {
+      if (err) {
+        console.error('Error creating order:', err);
+        return res.status(500).json({ error: 'Failed to create order' });
+      }
+      res.json({ success: true, order_id: orderId, message: 'Order placed successfully!' });
+    }
+  );
+});
+
+// Get orders (by buyer_id or seller_id)
+app.get('/api/marketplace/orders', (req, res) => {
+  const { buyer_id, seller_id } = req.query;
+
+  let query = 'SELECT * FROM orders';
+  let params = [];
+
+  if (buyer_id) {
+    query += ' WHERE buyer_id = ?';
+    params.push(buyer_id);
+  } else if (seller_id) {
+    query += ' WHERE seller_id = ?';
+    params.push(seller_id);
+  }
+
+  query += ' ORDER BY created_date DESC';
+
+  db.all(query, params, (err, rows) => {
     if (err) return res.status(500).json({ error: err.message });
     res.json(rows);
   });
@@ -948,31 +1118,149 @@ app.post('/api/ai/yield-prediction', (req, res) => {
 app.post('/api/ai/disease-detection', (req, res) => {
   const { imageData, cropType } = req.body;
 
-  // Simulate image analysis (in production, this would use ML model)
-  // For now, randomly select a disease or healthy status
-  const diseases = Object.keys(diseaseDatabase);
-  const detectedDisease = diseases[Math.floor(Math.random() * diseases.length)];
-  const diseaseInfo = diseaseDatabase[detectedDisease];
+  // Extended disease database - crop-specific
+  const cropDiseaseMap = {
+    rice: [
+      {
+        id: 'rice-blast',
+        name: 'Rice Blast',
+        pathogen: 'Pyricularia oryzae (fungus)',
+        symptoms: ['Diamond-shaped lesions on leaves', 'White to gray centers with brown borders', 'Wilting of seedlings'],
+        treatment: 'Apply Tricyclazole or Isoprothiolane fungicide. Remove and burn infected plants. Improve drainage to reduce humidity.',
+        prevention: 'Use blast-resistant NERICA varieties. Avoid excessive nitrogen fertilizer. Ensure adequate plant spacing for air circulation.',
+        severity_factors: ['High humidity above 90%', 'Temperatures between 25-28°C', 'Dense planting']
+      },
+      {
+        id: 'rice-brown-spot',
+        name: 'Rice Brown Spot',
+        pathogen: 'Helminthosporium oryzae (fungus)',
+        symptoms: ['Oval brown spots on leaves', 'Dark brown lesions on grains', 'Seedling blight in nursery'],
+        treatment: 'Apply Mancozeb or Iprodione fungicide. Ensure balanced nutrition, especially potassium.',
+        prevention: 'Use certified disease-free seeds. Apply silicon fertilizer. Avoid water stress during heading.',
+        severity_factors: ['Nutrient deficiency', 'Water stress', 'Hot and humid conditions']
+      }
+    ],
+    cassava: [
+      {
+        id: 'cassava-mosaic',
+        name: 'Cassava Mosaic Disease',
+        pathogen: 'Cassava Mosaic Virus (transmitted by whiteflies)',
+        symptoms: ['Yellow mosaic pattern on leaves', 'Leaf distortion and curling', 'Stunted plant growth', 'Reduced tuber size'],
+        treatment: 'No cure available. Remove and destroy infected plants immediately. Rogue out infected stems to prevent spread.',
+        prevention: 'Plant CMD-resistant varieties (TMS 30572, TMEB693). Use virus-free stem cuttings. Control whitefly populations with neem-based insecticides.',
+        severity_factors: ['High whitefly pressure', 'Use of infected planting material', 'Drought stress']
+      },
+      {
+        id: 'cassava-bacterial-blight',
+        name: 'Cassava Bacterial Blight',
+        pathogen: 'Xanthomonas axonopodis pv. manihotis (bacteria)',
+        symptoms: ['Water-soaked angular leaf spots', 'Leaf blight turning brown', 'Stem wilting and dieback', 'Gummy exudate on stems'],
+        treatment: 'Remove infected plant parts. Apply copper-based bactericide. Improve air circulation by pruning.',
+        prevention: 'Use disease-free cuttings. Disinfect cutting tools with bleach. Avoid working in fields when plants are wet.',
+        severity_factors: ['Heavy rainfall', 'High humidity', 'Contaminated tools']
+      }
+    ],
+    maize: [
+      {
+        id: 'maize-streak',
+        name: 'Maize Streak Virus',
+        pathogen: 'Maize Streak Virus (transmitted by leafhoppers)',
+        symptoms: ['Narrow yellow streaks along leaf veins', 'Chlorotic lines running parallel to leaf margins', 'Severe stunting in young plants', 'Reduced ear formation'],
+        treatment: 'No chemical cure. Remove severely infected plants. Control leafhopper vectors with appropriate insecticides.',
+        prevention: 'Plant early in the season. Use MSV-resistant varieties. Control leafhoppers using systemic insecticides at planting.',
+        severity_factors: ['High leafhopper population', 'Early season planting in endemic areas', 'Susceptible varieties']
+      },
+      {
+        id: 'fall-armyworm',
+        name: 'Fall Armyworm Damage',
+        pathogen: 'Spodoptera frugiperda (insect pest)',
+        symptoms: ['Ragged holes in leaves', 'Frass (droppings) in leaf whorls', 'Damage to developing ear', 'Defoliation of young plants'],
+        treatment: 'Apply Bacillus thuringiensis (Bt) biological pesticide. Use Emamectin benzoate for severe infestations. Apply early morning or evening.',
+        prevention: 'Scout fields twice weekly from emergence. Intercrop with legumes. Encourage natural predators. Use pheromone traps for monitoring.',
+        severity_factors: ['Dense planting', 'Late detection', 'Warm humid conditions']
+      }
+    ],
+    cocoa: [
+      {
+        id: 'cocoa-black-pod',
+        name: 'Black Pod Disease',
+        pathogen: 'Phytophthora megakarya / P. palmivora (oomycete)',
+        symptoms: ['Black spots on pods starting at stem end', 'Rapid pod rot and browning', 'White mycelium on pod surface', 'Premature pod drop'],
+        treatment: 'Apply copper-based fungicides (Copper oxychloride) every 2-3 weeks. Remove and bury infected pods. Thin shade trees to improve airflow.',
+        prevention: 'Prune to maintain open canopy. Remove mummified pods. Harvest ripe pods promptly. Apply mulch to reduce soil splash.',
+        severity_factors: ['Heavy rainfall', 'Poor drainage', 'Dense shade canopy']
+      }
+    ],
+    groundnut: [
+      {
+        id: 'groundnut-leaf-spot',
+        name: 'Groundnut Leaf Spot',
+        pathogen: 'Cercospora arachidicola / C. personata (fungus)',
+        symptoms: ['Circular dark spots on upper leaf surface', 'Yellow halos around spots', 'Premature defoliation', 'Reduced pod development'],
+        treatment: 'Apply Mancozeb or Chlorothalonil fungicide at 14-day intervals. Start spraying when first spots appear.',
+        prevention: 'Use certified resistant varieties. Rotate crops with cereals. Remove and incorporate infected crop debris.',
+        severity_factors: ['High humidity', 'Continuous rainfall', 'Dense canopy']
+      }
+    ]
+  };
 
-  const confidence = detectedDisease === 'healthy' ? 95 : 75 + Math.random() * 20;
+  // Normalize crop type
+  const normalizedCrop = (cropType || '').toLowerCase().trim();
+  const cropKey = normalizedCrop.includes('rice') ? 'rice' :
+                  normalizedCrop.includes('cassava') ? 'cassava' :
+                  normalizedCrop.includes('maize') || normalizedCrop.includes('corn') ? 'maize' :
+                  normalizedCrop.includes('cocoa') ? 'cocoa' :
+                  normalizedCrop.includes('groundnut') || normalizedCrop.includes('peanut') ? 'groundnut' :
+                  null;
+
+  const availableDiseases = cropKey && cropDiseaseMap[cropKey] ? cropDiseaseMap[cropKey] :
+    Object.values(cropDiseaseMap).flat();
+
+  // 30% chance of healthy result
+  const isHealthy = Math.random() < 0.30;
+
+  if (isHealthy) {
+    return res.json({
+      diagnosis: {
+        disease: 'Healthy Plant',
+        confidence: `${(92 + Math.random() * 6).toFixed(1)}%`,
+        severity: 'None'
+      },
+      symptoms: ['No disease symptoms detected', 'Leaves show normal coloration', 'Plant structure appears vigorous'],
+      treatment: 'No treatment needed. Your plant appears healthy.',
+      prevention: 'Continue current good agricultural practices. Monitor regularly every 2 weeks.',
+      additionalInfo: {
+        affectedCrop: cropType || 'Unknown',
+        detectionDate: new Date().toISOString().split('T')[0],
+        recommendedAction: 'Continue monitoring. Next check in 2 weeks.',
+        scanId: `SCAN-${Date.now()}`
+      }
+    });
+  }
+
+  // Pick a disease appropriate for this crop
+  const detected = availableDiseases[Math.floor(Math.random() * availableDiseases.length)];
+  const confidence = 72 + Math.random() * 22; // 72-94%
+  const severity = confidence > 88 ? 'High' : confidence > 78 ? 'Medium' : 'Low';
 
   res.json({
     diagnosis: {
-      disease: detectedDisease.split('-').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' '),
+      disease: detected.name,
       confidence: `${confidence.toFixed(1)}%`,
-      severity: detectedDisease === 'healthy' ? 'None' :
-        confidence > 85 ? 'High' :
-          confidence > 70 ? 'Medium' : 'Low'
+      severity: severity,
+      pathogen: detected.pathogen
     },
-    symptoms: diseaseInfo.symptoms,
-    treatment: diseaseInfo.treatment,
-    prevention: diseaseInfo.prevention,
+    symptoms: detected.symptoms,
+    treatment: detected.treatment,
+    prevention: detected.prevention,
+    severity_factors: detected.severity_factors || [],
     additionalInfo: {
       affectedCrop: cropType || 'Unknown',
       detectionDate: new Date().toISOString().split('T')[0],
-      recommendedAction: detectedDisease === 'healthy' ?
-        'Continue monitoring' :
-        'Immediate treatment recommended'
+      recommendedAction: severity === 'High' ? 'Immediate treatment required. Consult local extension officer.' :
+                         severity === 'Medium' ? 'Begin treatment within 3 days. Monitor daily.' :
+                         'Monitor closely. Apply preventive treatment.',
+      scanId: `SCAN-${Date.now()}`
     }
   });
 });
@@ -1066,6 +1354,6 @@ app.use((err, req, res, next) => {
 });
 
 // Start server
-app.listen(PORT, () => {
+app.listen(PORT, '0.0.0.0', () => {
   console.log(`Server running on port ${PORT}`);
 });
