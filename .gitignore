@@ -40,3 +40,22 @@ server/.env
 # Windows artifacts
 nul
 server/nul
+
+# Build/CI artifacts (debug outputs from initial setup - not source code)
+tsc_*.txt
+tsc_*.json
+build_*.txt
+build_*.json
+doctor_*.txt
+export_error.txt
+start_logs.txt
+dependency_audit.txt
+final_build_success.json
+full_build_list.json
+isolation_test.html
+logo-preview.html
+audit_jsx.py
+deploy.ps1
+deploy-to-vercel.ps1
+WEB_URL.txt
+RUN_THESE_COMMANDS.txt
