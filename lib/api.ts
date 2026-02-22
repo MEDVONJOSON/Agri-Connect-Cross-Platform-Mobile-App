@@ -177,6 +177,31 @@ class ApiClient {
     const response = await this.client.post('/api/auth/login', data);
     return response.data;
   }
+
+  // Manual Diagnosis API
+  async diagnose(crop: string, part: string, symptom: string) {
+    const response = await this.client.post('/api/ai/diagnose', { crop, part, symptom });
+    return response.data;
+  }
+
+  // Soil Analysis API
+  async soilAnalysis(n: string, p: string, k: string, ph: string) {
+    const response = await this.client.post('/api/ai/soil', { n, p, k, ph });
+    return response.data;
+  }
+
+  // Yield Forecast API
+  async yieldForecast(size: string, variety: string, date: string) {
+    const response = await this.client.post('/api/ai/yield', { size, variety, date });
+    return response.data;
+  }
+
+  // Market Intelligence API
+  async marketIntel(location: string, quantity: string) {
+    const response = await this.client.post('/api/ai/market', { location, quantity });
+    return response.data;
+  }
+
 }
 
 export const apiClient = new ApiClient();
