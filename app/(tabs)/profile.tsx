@@ -20,21 +20,17 @@ import { Badge } from '../../components/ui/Badge';
 import Colors from '../../constants/Colors';
 import { LinearGradient } from 'expo-linear-gradient';
 import {
-  UserIcon,
   LogOut,
   ChevronRight,
   ShieldCheck,
   Edit2,
   MapPin,
-  Star,
   Phone,
-  Package,
   Briefcase,
   Sprout,
   Zap,
   QrCode,
   Download,
-  Share2,
   ShoppingCart
 } from '../../components/icons';
 
@@ -137,7 +133,7 @@ export default function ProfileScreen() {
 
           <View style={styles.infoRow}>
             <Phone size={14} color="#64748B" />
-            <Text style={styles.infoText}>+232 77 000 000</Text>
+            <Text style={styles.infoText}>{user?.phone || 'No phone set'}</Text>
           </View>
 
           {/* Verification Badge */}
@@ -149,43 +145,6 @@ export default function ProfileScreen() {
           </View>
         </View>
 
-        {/* METRICS (Impact/History) */}
-        <View style={styles.statsContainer}>
-          <View style={styles.statItem}>
-            <Text style={styles.statValue}>{user?.rating || '4.8'}</Text>
-            <View style={styles.statLabelRow}>
-              <Star size={12} color="#EAB308" fill="#EAB308" />
-              <Text style={styles.statLabel}>Rating</Text>
-            </View>
-          </View>
-
-          <View style={styles.divider} />
-
-          {user?.role === 'buyer' ? (
-            <View style={styles.statItem}>
-              <Text style={styles.statValue}>12</Text>
-              <View style={styles.statLabelRow}>
-                <Package size={12} color="#3B82F6" />
-                <Text style={styles.statLabel}>Purchases</Text>
-              </View>
-            </View>
-          ) : (
-            <View style={styles.statItem}>
-              <Text style={styles.statValue}>Le 4.2M</Text>
-              <View style={styles.statLabelRow}>
-                <Sprout size={12} color="#22C55E" />
-                <Text style={styles.statLabel}>Total Sales</Text>
-              </View>
-            </View>
-          )}
-
-          <View style={styles.divider} />
-
-          <View style={styles.statItem}>
-            <Text style={styles.statValue}>2024</Text>
-            <Text style={styles.statLabel}>Member Since</Text>
-          </View>
-        </View>
 
         {/* BUSINESS TYPE SECTION */}
         <View style={styles.section}>
@@ -225,14 +184,6 @@ export default function ProfileScreen() {
         {/* SETTINGS / ACTIONS */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Account</Text>
-
-          <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/(auth)/login' as any)}>
-            <View style={styles.menuLeft}>
-              <UserIcon size={20} color="#64748B" />
-              <Text style={styles.menuText}>Personal Details</Text>
-            </View>
-            <ChevronRight size={20} color="#CBD5E1" />
-          </TouchableOpacity>
 
           <TouchableOpacity style={styles.menuItem} onPress={() => setShowIDCard(true)}>
             <View style={styles.menuLeft}>

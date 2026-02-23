@@ -22,25 +22,17 @@ import Colors from '../../../constants/Colors';
 import { LinearGradient } from 'expo-linear-gradient';
 import {
     Search,
-    Filter,
     MapPin,
     ShoppingCart,
     Plus,
-    ChevronRight,
-    ShieldCheck,
-    ShieldAlert,
-    Star,
-    Tag,
     Clock,
     Package,
     Camera,
-    ImageIcon as ImageIconIcon
 } from '../../../components/icons';
 import { Skeleton } from '../../../components/ui/Skeleton';
 import { AnimatedButton } from '../../../components/ui/AnimatedButton';
 import { ProductCard } from '../../../components/ProductCard';
 import { CategoryTab } from '../../../components/CategoryTab';
-import { FilterButton } from '../../../components/FilterButton';
 
 interface Product {
     id: number;
@@ -70,7 +62,6 @@ export default function MarketplaceScreen() {
     const [refreshing, setRefreshing] = useState(false);
     const [searchQuery, setSearchQuery] = useState('');
     const [selectedCategory, setSelectedCategory] = useState('All');
-    const [showVerifiedOnly, setShowVerifiedOnly] = useState(false);
     const [showMyListings, setShowMyListings] = useState(false);
     const [showInquiryModal, setShowInquiryModal] = useState(false);
     const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
@@ -161,7 +152,7 @@ export default function MarketplaceScreen() {
 
     useEffect(() => {
         filterProducts();
-    }, [searchQuery, selectedCategory, products, showVerifiedOnly, showMyListings]);
+    }, [searchQuery, selectedCategory, products, showMyListings]);
 
     const filterProducts = () => {
         let filtered = [...products];
@@ -175,9 +166,6 @@ export default function MarketplaceScreen() {
 
         if (selectedCategory !== 'All') {
             filtered = filtered.filter((p) => p.category === selectedCategory);
-        }
-        if (showVerifiedOnly) {
-            filtered = filtered.filter((p) => p.is_verified);
         }
         if (showMyListings) {
             const myId = user?.phone || user?.id;
@@ -264,10 +252,6 @@ export default function MarketplaceScreen() {
                             placeholderTextColor="#999"
                         />
                     </View>
-                    <FilterButton
-                        isActive={showVerifiedOnly}
-                        onPress={() => setShowVerifiedOnly(!showVerifiedOnly)}
-                    />
                 </View>
 
                 {error && (

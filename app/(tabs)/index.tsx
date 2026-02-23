@@ -126,9 +126,6 @@ export default function DashboardScreen() {
                 {isBuyer ? 'PROCUREMENT CENTER' : 'FARMER ACCOUNT'}
               </Text>
             </View>
-            <TouchableOpacity onPress={() => setLanguage(language === 'en' ? 'krio' : 'en')}>
-              <Text style={styles.langText}>{language === 'en' ? 'KRI' : 'EN'}</Text>
-            </TouchableOpacity>
           </View>
         </View>
 
@@ -182,9 +179,7 @@ export default function DashboardScreen() {
                 {isBuyer ? 'Track requests & deliveries' : 'View buyer requests'}
               </Text>
             </View>
-            <View style={styles.badge}>
-              <Text style={styles.badgeText}>2 New</Text>
-            </View>
+            <ChevronRight size={20} color="#9CA3AF" />
           </TouchableOpacity>
 
           <TouchableOpacity
