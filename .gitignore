@@ -32,3 +32,8 @@ web-build/
 logs/
 .vercel
 .env*.local
+
+# SQLite database (runtime file, not for version control)
+*.db
+*.db-shm
+*.db-wal
