@@ -85,7 +85,7 @@
       "eas": {
         "projectId": "8305cf4a-8e85-4c3e-8409-a2b979ac0779"
       },
-      "EXPO_PUBLIC_API_URL": "http://localhost:5000"
+      "EXPO_PUBLIC_API_URL": "https://agri-connect-cross-platform-mobile-app.onrender.com"
     },
     "owner": "matthewmedvonjoson",
     "runtimeVersion": {
