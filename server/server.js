@@ -968,156 +968,46 @@ app.post('/api/ai/yield-prediction', (req, res) => {
   });
 });
 
-// 3. DISEASE DETECTION API
-app.post('/api/ai/disease-detection', (req, res) => {
+// 3. DISEASE DETECTION API (powered by Claude Vision AI)
+app.post('/api/ai/disease-detection', async (req, res) => {
   const { imageData, cropType } = req.body;
 
-  // Extended disease database - crop-specific
-  const cropDiseaseMap = {
-    rice: [
-      {
-        id: 'rice-blast',
-        name: 'Rice Blast',
-        pathogen: 'Pyricularia oryzae (fungus)',
-        symptoms: ['Diamond-shaped lesions on leaves', 'White to gray centers with brown borders', 'Wilting of seedlings'],
-        treatment: 'Apply Tricyclazole or Isoprothiolane fungicide. Remove and burn infected plants. Improve drainage to reduce humidity.',
-        prevention: 'Use blast-resistant NERICA varieties. Avoid excessive nitrogen fertilizer. Ensure adequate plant spacing for air circulation.',
-        severity_factors: ['High humidity above 90%', 'Temperatures between 25-28°C', 'Dense planting']
-      },
-      {
-        id: 'rice-brown-spot',
-        name: 'Rice Brown Spot',
-        pathogen: 'Helminthosporium oryzae (fungus)',
-        symptoms: ['Oval brown spots on leaves', 'Dark brown lesions on grains', 'Seedling blight in nursery'],
-        treatment: 'Apply Mancozeb or Iprodione fungicide. Ensure balanced nutrition, especially potassium.',
-        prevention: 'Use certified disease-free seeds. Apply silicon fertilizer. Avoid water stress during heading.',
-        severity_factors: ['Nutrient deficiency', 'Water stress', 'Hot and humid conditions']
-      }
-    ],
-    cassava: [
-      {
-        id: 'cassava-mosaic',
-        name: 'Cassava Mosaic Disease',
-        pathogen: 'Cassava Mosaic Virus (transmitted by whiteflies)',
-        symptoms: ['Yellow mosaic pattern on leaves', 'Leaf distortion and curling', 'Stunted plant growth', 'Reduced tuber size'],
-        treatment: 'No cure available. Remove and destroy infected plants immediately. Rogue out infected stems to prevent spread.',
-        prevention: 'Plant CMD-resistant varieties (TMS 30572, TMEB693). Use virus-free stem cuttings. Control whitefly populations with neem-based insecticides.',
-        severity_factors: ['High whitefly pressure', 'Use of infected planting material', 'Drought stress']
-      },
-      {
-        id: 'cassava-bacterial-blight',
-        name: 'Cassava Bacterial Blight',
-        pathogen: 'Xanthomonas axonopodis pv. manihotis (bacteria)',
-        symptoms: ['Water-soaked angular leaf spots', 'Leaf blight turning brown', 'Stem wilting and dieback', 'Gummy exudate on stems'],
-        treatment: 'Remove infected plant parts. Apply copper-based bactericide. Improve air circulation by pruning.',
-        prevention: 'Use disease-free cuttings. Disinfect cutting tools with bleach. Avoid working in fields when plants are wet.',
-        severity_factors: ['Heavy rainfall', 'High humidity', 'Contaminated tools']
-      }
-    ],
-    maize: [
-      {
-        id: 'maize-streak',
-        name: 'Maize Streak Virus',
-        pathogen: 'Maize Streak Virus (transmitted by leafhoppers)',
-        symptoms: ['Narrow yellow streaks along leaf veins', 'Chlorotic lines running parallel to leaf margins', 'Severe stunting in young plants', 'Reduced ear formation'],
-        treatment: 'No chemical cure. Remove severely infected plants. Control leafhopper vectors with appropriate insecticides.',
-        prevention: 'Plant early in the season. Use MSV-resistant varieties. Control leafhoppers using systemic insecticides at planting.',
-        severity_factors: ['High leafhopper population', 'Early season planting in endemic areas', 'Susceptible varieties']
-      },
-      {
-        id: 'fall-armyworm',
-        name: 'Fall Armyworm Damage',
-        pathogen: 'Spodoptera frugiperda (insect pest)',
-        symptoms: ['Ragged holes in leaves', 'Frass (droppings) in leaf whorls', 'Damage to developing ear', 'Defoliation of young plants'],
-        treatment: 'Apply Bacillus thuringiensis (Bt) biological pesticide. Use Emamectin benzoate for severe infestations. Apply early morning or evening.',
-        prevention: 'Scout fields twice weekly from emergence. Intercrop with legumes. Encourage natural predators. Use pheromone traps for monitoring.',
-        severity_factors: ['Dense planting', 'Late detection', 'Warm humid conditions']
-      }
-    ],
-    cocoa: [
-      {
-        id: 'cocoa-black-pod',
-        name: 'Black Pod Disease',
-        pathogen: 'Phytophthora megakarya / P. palmivora (oomycete)',
-        symptoms: ['Black spots on pods starting at stem end', 'Rapid pod rot and browning', 'White mycelium on pod surface', 'Premature pod drop'],
-        treatment: 'Apply copper-based fungicides (Copper oxychloride) every 2-3 weeks. Remove and bury infected pods. Thin shade trees to improve airflow.',
-        prevention: 'Prune to maintain open canopy. Remove mummified pods. Harvest ripe pods promptly. Apply mulch to reduce soil splash.',
-        severity_factors: ['Heavy rainfall', 'Poor drainage', 'Dense shade canopy']
-      }
-    ],
-    groundnut: [
-      {
-        id: 'groundnut-leaf-spot',
-        name: 'Groundnut Leaf Spot',
-        pathogen: 'Cercospora arachidicola / C. personata (fungus)',
-        symptoms: ['Circular dark spots on upper leaf surface', 'Yellow halos around spots', 'Premature defoliation', 'Reduced pod development'],
-        treatment: 'Apply Mancozeb or Chlorothalonil fungicide at 14-day intervals. Start spraying when first spots appear.',
-        prevention: 'Use certified resistant varieties. Rotate crops with cereals. Remove and incorporate infected crop debris.',
-        severity_factors: ['High humidity', 'Continuous rainfall', 'Dense canopy']
-      }
-    ]
-  };
+  // Detect if imageData is real base64 (not a file URI)
+  const isRealImage = imageData &&
+    !imageData.startsWith('file://') &&
+    !imageData.startsWith('content://') &&
+    !imageData.startsWith('http') &&
+    imageData.length > 500;
 
-  // Normalize crop type
-  const normalizedCrop = (cropType || '').toLowerCase().trim();
-  const cropKey = normalizedCrop.includes('rice') ? 'rice' :
-                  normalizedCrop.includes('cassava') ? 'cassava' :
-                  normalizedCrop.includes('maize') || normalizedCrop.includes('corn') ? 'maize' :
-                  normalizedCrop.includes('cocoa') ? 'cocoa' :
-                  normalizedCrop.includes('groundnut') || normalizedCrop.includes('peanut') ? 'groundnut' :
-                  null;
+  const messageContent = isRealImage
+    ? [
+        {
+          type: 'image',
+          source: { type: 'base64', media_type: 'image/jpeg', data: imageData }
+        },
+        {
+          type: 'text',
+          text: `This is a photo of a ${cropType || 'crop'} plant from Sierra Leone, West Africa. Carefully examine the image for any visible signs of disease, pest damage, nutrient deficiency, or stress. Respond ONLY with a valid JSON object (no markdown, no extra text):
+{"healthy":boolean,"confidence":number,"disease":{"name":"string","treatment":"string","prevention":"string"},"severity":"Low|Medium|High","recommendedAction":"string"}
+If the plant appears healthy set healthy:true and disease:null. confidence is 0-100. Be specific to West African crop diseases.`
+        }
+      ]
+    : `A Sierra Leone farmer has a ${cropType || 'crop'} plant with visible disease symptoms. Provide a realistic diagnosis for a common West African crop disease. Respond ONLY with valid JSON (no markdown):
+{"healthy":boolean,"confidence":number,"disease":{"name":"string","treatment":"string","prevention":"string"},"severity":"Low|Medium|High","recommendedAction":"string"}
+30% chance of healthy result. confidence is 0-100.`;
 
-  const availableDiseases = cropKey && cropDiseaseMap[cropKey] ? cropDiseaseMap[cropKey] :
-    Object.values(cropDiseaseMap).flat();
-
-  // 30% chance of healthy result
-  const isHealthy = Math.random() < 0.30;
-
-  if (isHealthy) {
-    return res.json({
-      diagnosis: {
-        disease: 'Healthy Plant',
-        confidence: `${(92 + Math.random() * 6).toFixed(1)}%`,
-        severity: 'None'
-      },
-      symptoms: ['No disease symptoms detected', 'Leaves show normal coloration', 'Plant structure appears vigorous'],
-      treatment: 'No treatment needed. Your plant appears healthy.',
-      prevention: 'Continue current good agricultural practices. Monitor regularly every 2 weeks.',
-      additionalInfo: {
-        affectedCrop: cropType || 'Unknown',
-        detectionDate: new Date().toISOString().split('T')[0],
-        recommendedAction: 'Continue monitoring. Next check in 2 weeks.',
-        scanId: `SCAN-${Date.now()}`
-      }
-    });
-  }
-
-  // Pick a disease appropriate for this crop
-  const detected = availableDiseases[Math.floor(Math.random() * availableDiseases.length)];
-  const confidence = 72 + Math.random() * 22; // 72-94%
-  const severity = confidence > 88 ? 'High' : confidence > 78 ? 'Medium' : 'Low';
-
-  res.json({
-    diagnosis: {
-      disease: detected.name,
-      confidence: `${confidence.toFixed(1)}%`,
-      severity: severity,
-      pathogen: detected.pathogen
-    },
-    symptoms: detected.symptoms,
-    treatment: detected.treatment,
-    prevention: detected.prevention,
-    severity_factors: detected.severity_factors || [],
-    additionalInfo: {
-      affectedCrop: cropType || 'Unknown',
-      detectionDate: new Date().toISOString().split('T')[0],
-      recommendedAction: severity === 'High' ? 'Immediate treatment required. Consult local extension officer.' :
-                         severity === 'Medium' ? 'Begin treatment within 3 days. Monitor daily.' :
-                         'Monitor closely. Apply preventive treatment.',
-      scanId: `SCAN-${Date.now()}`
-    }
+  const response = await anthropic.messages.create({
+    model: 'claude-haiku-4-5-20251001',
+    max_tokens: 800,
+    system: 'You are an expert plant pathologist specializing in West African crop diseases. Provide accurate, practical diagnoses for Sierra Leone farmers.',
+    messages: [{ role: 'user', content: messageContent }]
   });
+
+  const text = response.content[0].text.trim();
+  const jsonStr = text.replace(/^```json?\n?/, '').replace(/\n?```$/, '').trim();
+  res.json(JSON.parse(jsonStr));
 });
+
 
 // 4. FERTILIZER GUIDE API
 app.post('/api/ai/fertilizer-guide', (req, res) => {

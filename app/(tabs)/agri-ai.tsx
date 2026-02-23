@@ -199,7 +199,7 @@ export default function AgriAIScreen() {
     }
   };
 
-  const runProcessingSimulation = async (imageUri: string) => {
+  const runProcessingSimulation = async (imageUri: string, imageBase64?: string | null) => {
     setMode('SCAN');
     setIsLoading(true);
     setScanResult(null);
@@ -210,7 +210,8 @@ export default function AgriAIScreen() {
     }
 
     try {
-      const apiResult = await apiClient.detectDisease(imageUri, selectedCrop?.toLowerCase() || 'crop');
+      // Send real base64 image data when available for Claude Vision analysis
+      const apiResult = await apiClient.detectDisease(imageBase64 || imageUri, selectedCrop?.toLowerCase() || 'crop');
 
       if (apiResult.healthy) {
         setScanResult({
@@ -270,11 +271,12 @@ export default function AgriAIScreen() {
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ImagePicker.MediaTypeOptions.Images,
       allowsEditing: true,
-      quality: 0.8,
+      quality: 0.5,  // Lower quality = smaller base64 for faster upload
+      base64: true,  // Request base64 for Claude Vision
     });
 
     if (!result.canceled) {
-      runProcessingSimulation(result.assets[0].uri);
+      runProcessingSimulation(result.assets[0].uri, result.assets[0].base64);
     }
   };
 
