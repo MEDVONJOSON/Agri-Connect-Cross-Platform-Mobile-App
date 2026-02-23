@@ -1,13 +1,14 @@
 import axios, { AxiosInstance, AxiosError } from 'axios';
 import { auth } from './auth';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { API_URL } from './api-config';
 
 class ApiClient {
   private client: AxiosInstance;
 
   constructor() {
     this.client = axios.create({
-      baseURL: 'https://agriconnect-api.onrender.com', // Placeholder for now
+      baseURL: API_URL,
       timeout: 10000,
     });
 
@@ -137,6 +138,70 @@ class ApiClient {
     const response = await this.client.get('/api/health');
     return response.data;
   }
+
+  // Orders API
+  async getOrders(params?: { buyer_id?: string; seller_id?: string }) {
+    const response = await this.client.get('/api/marketplace/orders', { params });
+    return response.data;
+  }
+
+  // Inquiries API
+  async getInquiries(params?: { seller_id?: string; product_id?: string }) {
+    const response = await this.client.get('/api/marketplace/inquiries', { params });
+    return response.data;
+  }
+
+  // Community Posts
+  async getPosts() {
+    const response = await this.client.get('/api/community/posts');
+    return response.data;
+  }
+
+  async createPost(postData: any) {
+    const response = await this.client.post('/api/community/posts', postData);
+    return response.data;
+  }
+
+  async likePost(postId: number) {
+    const response = await this.client.post(`/api/community/posts/${postId}/like`);
+    return response.data;
+  }
+
+  // Auth API
+  async registerUser(data: { phone: string; name: string; password?: string; role: string; location?: string }) {
+    const response = await this.client.post('/api/auth/register', data);
+    return response.data;
+  }
+
+  async loginUser(data: { phone: string; role?: string }) {
+    const response = await this.client.post('/api/auth/login', data);
+    return response.data;
+  }
+
+  // Manual Diagnosis API
+  async diagnose(crop: string, part: string, symptom: string) {
+    const response = await this.client.post('/api/ai/diagnose', { crop, part, symptom });
+    return response.data;
+  }
+
+  // Soil Analysis API
+  async soilAnalysis(n: string, p: string, k: string, ph: string) {
+    const response = await this.client.post('/api/ai/soil', { n, p, k, ph });
+    return response.data;
+  }
+
+  // Yield Forecast API
+  async yieldForecast(size: string, variety: string, date: string) {
+    const response = await this.client.post('/api/ai/yield', { size, variety, date });
+    return response.data;
+  }
+
+  // Market Intelligence API
+  async marketIntel(location: string, quantity: string) {
+    const response = await this.client.post('/api/ai/market', { location, quantity });
+    return response.data;
+  }
+
 }
 
 export const apiClient = new ApiClient();

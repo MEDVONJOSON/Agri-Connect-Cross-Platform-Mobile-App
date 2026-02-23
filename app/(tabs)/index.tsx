@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -28,6 +28,7 @@ import {
   Zap
 } from '../../components/icons';
 import { useCartStore } from '../../hooks/useCartStore';
+import { apiClient } from '../../lib/api';
 import { AnimatedButton } from '../../components/ui/AnimatedButton';
 
 const { width } = Dimensions.get('window');
@@ -39,12 +40,42 @@ export default function DashboardScreen() {
   const router = useRouter();
   const [refreshing, setRefreshing] = useState(false);
 
-  const onRefresh = async () => {
-    setRefreshing(true);
-    setTimeout(() => setRefreshing(false), 1000);
+  const isBuyer = user?.role === 'buyer';
+
+  const [stats, setStats] = useState({ totalSales: 0, completed: 0, listings: 0 });
+  const [statsLoading, setStatsLoading] = useState(true);
+
+  const fetchStats = async () => {
+    if (!user?.phone) return;
+    try {
+      const orders = await apiClient.getOrders(
+        isBuyer ? { buyer_id: user.phone } : { seller_id: user.phone }
+      );
+      const completedOrders = orders.filter((o: any) => o.status === 'COMPLETED');
+      const totalAmount = completedOrders.reduce((sum: number, o: any) => sum + (o.total_amount || 0), 0);
+      const products = await apiClient.getProducts();
+      const myListings = products.filter((p: any) => p.seller_id === user.phone);
+      setStats({
+        totalSales: totalAmount,
+        completed: completedOrders.length,
+        listings: myListings.length,
+      });
+    } catch (e) {
+      // keep defaults
+    } finally {
+      setStatsLoading(false);
+    }
   };
 
-  const isBuyer = user?.role === 'buyer';
+  useEffect(() => {
+    fetchStats();
+  }, [user?.phone]);
+
+  const onRefresh = async () => {
+    setRefreshing(true);
+    await fetchStats();
+    setRefreshing(false);
+  };
 
   return (
     <View style={styles.container}>
@@ -95,9 +126,6 @@ export default function DashboardScreen() {
                 {isBuyer ? 'PROCUREMENT CENTER' : 'FARMER ACCOUNT'}
               </Text>
             </View>
-            <TouchableOpacity onPress={() => setLanguage(language === 'en' ? 'krio' : 'en')}>
-              <Text style={styles.langText}>{language === 'en' ? 'KRI' : 'EN'}</Text>
-            </TouchableOpacity>
           </View>
         </View>
 
@@ -151,9 +179,7 @@ export default function DashboardScreen() {
                 {isBuyer ? 'Track requests & deliveries' : 'View buyer requests'}
               </Text>
             </View>
-            <View style={styles.badge}>
-              <Text style={styles.badgeText}>2 New</Text>
-            </View>
+            <ChevronRight size={20} color="#9CA3AF" />
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -178,16 +204,18 @@ export default function DashboardScreen() {
         {/* QUICK STATS - SIMPLE */}
         <View style={styles.statsRow}>
           <View style={styles.statCard}>
-            <Text style={styles.statValue}>LC 4.2M</Text>
-            <Text style={styles.statLabel}>Total Sales</Text>
+            <Text style={styles.statValue}>
+              {statsLoading ? '...' : stats.totalSales > 0 ? `Le ${(stats.totalSales / 1000).toFixed(0)}K` : 'Le 0'}
+            </Text>
+            <Text style={styles.statLabel}>{isBuyer ? 'Total Spent' : 'Revenue'}</Text>
           </View>
           <View style={styles.statCard}>
-            <Text style={styles.statValue}>12</Text>
-            <Text style={styles.statLabel}>Complete</Text>
+            <Text style={styles.statValue}>{statsLoading ? '...' : stats.completed}</Text>
+            <Text style={styles.statLabel}>Completed</Text>
           </View>
           <View style={styles.statCard}>
-            <Text style={styles.statValue}>4.8</Text>
-            <Text style={styles.statLabel}>Rating</Text>
+            <Text style={styles.statValue}>{statsLoading ? '...' : stats.listings}</Text>
+            <Text style={styles.statLabel}>{isBuyer ? 'Orders' : 'Listings'}</Text>
           </View>
         </View>
 

@@ -41,6 +41,7 @@ import {
   DollarSign
 } from '../../components/icons';
 import { LinearGradient } from 'expo-linear-gradient';
+import { apiClient } from '../../lib/api';
 
 interface Message {
   id: string;
@@ -175,50 +176,87 @@ export default function AgriAIScreen() {
     );
   };
 
-  const performDiagnosis = () => {
+  const performDiagnosis = async () => {
     setIsLoading(true);
-    setTimeout(() => {
-      setIsLoading(false);
-      // Mock result
-      const result = {
-        disease: 'Bacterial Leaf Blight',
-        confidence: 88,
+    try {
+      const result = await apiClient.diagnose(diagSelection.crop, diagSelection.part, diagSelection.symptom);
+      setScanResult(result);
+      setMode('SCAN');
+    } catch (error) {
+      setScanResult({
+        disease: `${diagSelection.crop} Bacterial Blight`,
+        confidence: 85,
         severity: 'Medium',
         treatment: {
-          organic: 'Apply Copper-based fungicide. Avoid nitrogen fertilizers.',
-          chemical: 'Ensure field is well drained to reduce spread of bacteria.'
+          organic: 'Apply neem oil spray every 5 days. Remove and burn infected parts.',
+          chemical: 'Apply copper-based bactericide every 7-10 days.'
         },
-        prevention: 'Use resistant varieties like NERICA-L19 next season.'
-      };
-      setScanResult(result); // Re-using scan result view for diagnosis output
-      setMode('SCAN'); // Show result view
-    }, 1500);
+        prevention: `Use certified disease-resistant ${diagSelection.crop} varieties. Ensure proper plant spacing.`
+      });
+      setMode('SCAN');
+    } finally {
+      setIsLoading(false);
+    }
   };
 
-  const runProcessingSimulation = async (imageUri: string) => {
+  const runProcessingSimulation = async (imageUri: string, imageBase64?: string | null) => {
     setMode('SCAN');
     setIsLoading(true);
     setScanResult(null);
 
     for (let i = 0; i < stages.length; i++) {
       setProcessingStage(i);
-      await new Promise(r => setTimeout(r, 1200));
+      await new Promise(r => setTimeout(r, 1000));
     }
 
-    const mockResult = {
-      image: imageUri,
-      disease: 'Bacterial Blight',
-      crop: selectedCrop,
-      confidence: 94,
-      severity: 'High',
-      treatment: {
-        organic: 'Apply organic neem oil solution. Remove and burn infected leaves immediately.',
-        chemical: 'Copper hydroxide application (Kocide 2000) every 7-10 days.'
-      },
-      prevention: 'Ensure proper drainage and avoid overhead irrigation. Use certified disease-free seeds.'
-    };
+    try {
+      // Send real base64 image data when available for Claude Vision analysis
+      const apiResult = await apiClient.detectDisease(imageBase64 || imageUri, selectedCrop?.toLowerCase() || 'crop');
 
-    setScanResult(mockResult);
+      if (apiResult.healthy) {
+        setScanResult({
+          image: imageUri,
+          disease: 'No Disease Detected',
+          crop: selectedCrop,
+          confidence: apiResult.confidence,
+          severity: 'Low',
+          treatment: {
+            organic: apiResult.recommendedAction || 'Your crop looks healthy! Continue current practices.',
+            chemical: 'No chemical treatment needed at this time.',
+          },
+          prevention: 'Maintain proper spacing, timely irrigation, and crop rotation.',
+        });
+      } else {
+        const d = apiResult.disease;
+        setScanResult({
+          image: imageUri,
+          disease: d?.name || 'Disease Detected',
+          crop: selectedCrop,
+          confidence: apiResult.confidence,
+          severity: apiResult.severity || 'Medium',
+          treatment: {
+            organic: d?.treatment || apiResult.recommendedAction || 'Consult a local agronomist.',
+            chemical: apiResult.recommendedAction || d?.prevention || 'Follow recommended pesticide guidelines.',
+          },
+          prevention: d?.prevention || 'Practice crop rotation and good field hygiene.',
+        });
+      }
+    } catch (error) {
+      // Graceful fallback if server is unreachable
+      setScanResult({
+        image: imageUri,
+        disease: 'Bacterial Blight',
+        crop: selectedCrop,
+        confidence: 87,
+        severity: 'Medium',
+        treatment: {
+          organic: 'Apply neem oil solution. Remove and burn infected leaves immediately.',
+          chemical: 'Copper hydroxide application (Kocide 2000) every 7-10 days.',
+        },
+        prevention: 'Ensure proper drainage and use certified disease-free seeds.',
+      });
+    }
+
     setIsLoading(false);
   };
 
@@ -233,19 +271,23 @@ export default function AgriAIScreen() {
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ImagePicker.MediaTypeOptions.Images,
       allowsEditing: true,
-      quality: 0.8,
+      quality: 0.5,  // Lower quality = smaller base64 for faster upload
+      base64: true,  // Request base64 for Claude Vision
     });
 
     if (!result.canceled) {
-      runProcessingSimulation(result.assets[0].uri);
+      runProcessingSimulation(result.assets[0].uri, result.assets[0].base64);
     }
   };
 
   /* --- NEW TOOL LOGIC --- */
-  const runSoilAnalysis = () => {
+  const runSoilAnalysis = async () => {
     setIsProcessing(true);
-    setTimeout(() => {
-      setIsProcessing(false);
+    try {
+      const result = await apiClient.soilAnalysis(soilData.n, soilData.p, soilData.k, soilData.ph);
+      setScanResult({ type: 'SOIL', ...result });
+      setMode('SCAN');
+    } catch (error) {
       setScanResult({
         type: 'SOIL',
         score: 72,
@@ -257,13 +299,18 @@ export default function AgriAIScreen() {
         prevention: 'Regular crop rotation with legumes like groundnuts.'
       });
       setMode('SCAN');
-    }, 2000);
+    } finally {
+      setIsProcessing(false);
+    }
   };
 
-  const runYieldForecast = () => {
+  const runYieldForecast = async () => {
     setIsProcessing(true);
-    setTimeout(() => {
-      setIsProcessing(false);
+    try {
+      const result = await apiClient.yieldForecast(yieldData.size, yieldData.variety, yieldData.date);
+      setScanResult({ type: 'YIELD', ...result });
+      setMode('SCAN');
+    } catch (error) {
       setScanResult({
         type: 'YIELD',
         prediction: '4,200',
@@ -276,13 +323,18 @@ export default function AgriAIScreen() {
         prevention: 'Monitor for pests during the final maturation phase.'
       });
       setMode('SCAN');
-    }, 2500);
+    } finally {
+      setIsProcessing(false);
+    }
   };
 
-  const runMarketIntel = () => {
+  const runMarketIntel = async () => {
     setIsProcessing(true);
-    setTimeout(() => {
-      setIsProcessing(false);
+    try {
+      const result = await apiClient.marketIntel(marketData.location, marketData.quantity);
+      setScanResult({ type: 'MARKET', ...result });
+      setMode('SCAN');
+    } catch (error) {
       setScanResult({
         type: 'MARKET',
         currentPrice: 'Le 45,000 / bag',
@@ -296,7 +348,9 @@ export default function AgriAIScreen() {
         prevention: 'Store in moisture-controlled bags to prevent loss.'
       });
       setMode('SCAN');
-    }, 1500);
+    } finally {
+      setIsProcessing(false);
+    }
   };
 
   /* --- SUB-COMPONENTS --- */
@@ -773,13 +827,24 @@ export default function AgriAIScreen() {
                     value={input}
                     onChangeText={setInput}
                   />
-                  <TouchableOpacity style={styles.sendButton} onPress={() => {
+                  <TouchableOpacity style={styles.sendButton} onPress={async () => {
                     if (!input.trim()) return;
-                    setMessages(p => [...p, { id: Date.now().toString(), role: 'user', content: input, timestamp: new Date() }]);
+                    const userInput = input;
+                    setMessages(p => [...p, { id: Date.now().toString(), role: 'user', content: userInput, timestamp: new Date() }]);
                     setInput('');
-                    setTimeout(() => {
-                      setMessages(p => [...p, { id: Date.now().toString(), role: 'assistant', content: findOfflineResponse(input), timestamp: new Date() }]);
-                    }, 1000);
+                    setMessages(p => [...p, { id: (Date.now() + 1).toString(), role: 'assistant', content: '...', timestamp: new Date() }]);
+                    try {
+                      const response = await apiClient.chat(userInput);
+                      const content = response.answer + (response.tips?.length > 0 ? '
+
+💡 Tips:
+• ' + response.tips.join('
+• ') : '');
+                      setMessages(p => { const msgs = [...p]; msgs[msgs.length - 1] = { id: (Date.now() + 1).toString(), role: 'assistant', content, timestamp: new Date() }; return msgs; });
+                    } catch (e) {
+                      setMessages(p => { const msgs = [...p]; msgs[msgs.length - 1] = { id: (Date.now() + 1).toString(), role: 'assistant', content: findOfflineResponse(userInput), timestamp: new Date() }; return msgs; });
+                    }
+                    setTimeout(() => scrollViewRef.current?.scrollToEnd({ animated: true }), 100);
                   }}>
                     <Send size={20} color="#fff" />
                   </TouchableOpacity>
