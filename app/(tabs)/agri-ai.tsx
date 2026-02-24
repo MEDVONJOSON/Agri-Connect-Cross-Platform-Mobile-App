@@ -835,11 +835,7 @@ export default function AgriAIScreen() {
                     setMessages(p => [...p, { id: (Date.now() + 1).toString(), role: 'assistant', content: '...', timestamp: new Date() }]);
                     try {
                       const response = await apiClient.chat(userInput);
-                      const content = response.answer + (response.tips?.length > 0 ? '
-
-💡 Tips:
-• ' + response.tips.join('
-• ') : '');
+                      const content = response.answer + (response.tips?.length > 0 ? `\n\n💡 Tips:\n• ${response.tips.join('\n• ')}` : '');
                       setMessages(p => { const msgs = [...p]; msgs[msgs.length - 1] = { id: (Date.now() + 1).toString(), role: 'assistant', content, timestamp: new Date() }; return msgs; });
                     } catch (e) {
                       setMessages(p => { const msgs = [...p]; msgs[msgs.length - 1] = { id: (Date.now() + 1).toString(), role: 'assistant', content: findOfflineResponse(userInput), timestamp: new Date() }; return msgs; });
